@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 from collections import Counter
-from dataclasses import asdict, dataclass, replace
+from dataclasses import asdict, dataclass, field, replace
 import json
 from pathlib import Path
 import re
@@ -31,6 +31,9 @@ from minibench.datasets.one_stroke.prompting import (
     history_final_prompt,
     history_system_prompt,
 )
+
+
+ONE_STROKE_LEGALITY_SEMANTICS = "final_completion_prefix_v1"
 
 
 @dataclass(frozen=True)
@@ -75,6 +78,8 @@ class OneStrokeInstanceResult:
     is_legal: bool | None = None
     history_process_score: float | None = None
     history_step_audits: tuple[dict[str, Any], ...] = ()
+    legality_semantics: str | None = None
+    legality_reasons: list[str] = field(default_factory=list)
 
 
 OneStrokeWorkKey = tuple[str, str]
@@ -194,7 +199,10 @@ def validate_one_stroke_completion(
     task: OneStrokeTask,
     state: OneStrokeHistoryState,
     path: list[str],
+    *,
+    require_complete: bool = True,
 ) -> tuple[bool, list[str]]:
+    """Validate a completion, or just a legal prefix of the remaining walk."""
     reasons: list[str] = []
     if not path:
         return False, ["empty_path"]
@@ -206,7 +214,7 @@ def validate_one_stroke_completion(
         if edge_id in remaining_ids
     )
     expected_length = len(remaining_edges) + 1
-    if len(path) != expected_length:
+    if require_complete and len(path) != expected_length:
         reasons.append(
             f"wrong_completion_length:expected={expected_length},actual={len(path)}"
         )
@@ -217,7 +225,7 @@ def validate_one_stroke_completion(
         reasons.append(
             f"wrong_completion_start:expected={state.current_vertex},actual={path[0]}"
         )
-    if task.end is not None and path[-1] != task.end:
+    if require_complete and task.end is not None and path[-1] != task.end:
         reasons.append(f"wrong_end:expected={task.end},actual={path[-1]}")
 
     available_edges = Counter(_canonical_edge(edge) for edge in remaining_edges)
@@ -231,12 +239,30 @@ def validate_one_stroke_completion(
         if used_edges[edge] > available_edges[edge]:
             reasons.append(f"reused_remaining_edge:{index}:{a}-{b}")
     missing_edges = available_edges - used_edges
-    if missing_edges:
+    if require_complete and missing_edges:
         missing_text = ",".join(
             f"{a}-{b}x{count}" for (a, b), count in sorted(missing_edges.items())
         )
         reasons.append(f"missing_remaining_edges:{missing_text}")
     return not reasons, reasons
+
+
+def score_one_stroke_history_legality(
+    task: OneStrokeTask,
+    raw_output: str,
+) -> tuple[bool | None, list[str]]:
+    """Check the submitted final prefix against the true replayed history.
+
+    Completeness and the required final vertex belong to accuracy. A no-solution
+    declaration or an unparseable path supplies no observable walk to check.
+    """
+    if extract_no_solution(raw_output):
+        return None, ["no_observable_path:no_solution_claim"]
+    path = extract_path(raw_output)
+    if path is None:
+        return None, ["no_observable_path:missing_or_invalid_path"]
+    state = simulate_one_stroke_history(task)
+    return validate_one_stroke_completion(task, state, path, require_complete=False)
 
 
 def plan_one_stroke_work_items(
@@ -414,6 +440,8 @@ def evaluate_one_stroke_tasks(
             history_protocol_reasons: tuple[str, ...] = ()
             history_step_audits: tuple[dict[str, Any], ...] = ()
             is_legal: bool | None = None
+            legality_semantics: str | None = None
+            legality_reasons: list[str] = []
             history_process_score: float | None = None
             if input_mode is not None:
                 prompt = build_one_stroke_prompt(task, input_mode=input_mode)
@@ -470,12 +498,11 @@ def evaluate_one_stroke_tasks(
                 history_state_exact = history_outcome.state_exact
                 history_protocol_reasons = history_outcome.reasons
                 history_step_audits = history_outcome.step_audits
+                legality_semantics = ONE_STROKE_LEGALITY_SEMANTICS
+                is_legal, legality_reasons = score_one_stroke_history_legality(
+                    task, raw_output
+                )
                 if history_step_audits:
-                    legality_flags = [step["is_legal"] for step in history_step_audits]
-                    is_legal = (
-                        False if False in legality_flags
-                        else None if None in legality_flags else True
-                    )
                     history_process_score = sum(
                         int(step["state_exact"]) for step in history_step_audits
                     ) / len(history_step_audits)
@@ -553,6 +580,8 @@ def evaluate_one_stroke_tasks(
                 is_legal=is_legal,
                 history_process_score=history_process_score,
                 history_step_audits=history_step_audits,
+                legality_semantics=legality_semantics,
+                legality_reasons=legality_reasons,
             )
             results.append(result)
             if on_result is not None:
