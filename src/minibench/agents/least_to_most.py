@@ -26,8 +26,6 @@ from minibench.core.agent import (
 from minibench.core.multimodal import ImageAttachment
 from minibench.core.prompts import (
     get_prompt_set,
-    FINAL_ANSWER_SYSTEM_PROMPT,
-    REASONING_SYSTEM_PROMPT,
     least_to_most_decompose_prompt,
     least_to_most_finalize_prompt,
     least_to_most_solve_prompt,
@@ -43,8 +41,6 @@ class LeastToMostAgent(RuntimeBackedAgent, Agent):
     def __init__(self, client: ChatClient, config: ReasoningConfig | None = None):
         self.client = client
         self.config = config or ReasoningConfig()
-        if self.config.prompt_version != "v2":
-            raise ValueError("least-to-most requires prompt_version='v2'")
         self.runtime = make_runtime(client, self.config)
         self.prompt_set = get_prompt_set(self.config.prompt_version)
 

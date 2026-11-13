@@ -73,7 +73,23 @@ def extract_last_complete_json(output: str) -> dict[str, Any] | None:
     stack: list[int] = []
     current_start: int | None = None
     last_json: str | None = None
+    in_string = False
+    escaped = False
     for index, character in enumerate(output):
+        # Braces in JSON strings (including the free-form reasoning field) do
+        # not delimit objects. Only track strings inside an object so quotes in
+        # surrounding prose cannot hide a subsequent JSON answer.
+        if in_string:
+            if escaped:
+                escaped = False
+            elif character == "\\":
+                escaped = True
+            elif character == '"':
+                in_string = False
+            continue
+        if character == '"' and stack:
+            in_string = True
+            continue
         if character == "{":
             stack.append(index)
             if current_start is None:
@@ -86,7 +102,7 @@ def extract_last_complete_json(output: str) -> dict[str, Any] | None:
     if last_json is None:
         return None
     try:
-        parsed = json.loads(last_json.replace("\n", ""))
+        parsed = json.loads(last_json)
     except json.JSONDecodeError:
         return None
     return parsed if isinstance(parsed, dict) else None

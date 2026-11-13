@@ -9,6 +9,7 @@ import urllib.error
 
 from minibench.agents.direct import DirectAgent
 from minibench.core.agent import ReasoningConfig
+from minibench.core.checkpoint import fingerprint_payload
 from minibench.core.runtime import StrictJSONObjectError
 from minibench.datasets.zebra.qwen_client import (
     ZebraQwenClient, ZEBRA_FINAL_SYSTEM_PROMPT, ZEBRA_FINAL_USER_PROMPT,
@@ -177,6 +178,28 @@ class ZebraQwenClientTests(unittest.TestCase):
         with patch("urllib.request.urlopen", side_effect=AssertionError("must reject")):
             with self.assertRaisesRegex(ValueError, "Corrupt stage journal"):
                 self.client().complete_result("JSON puzzle")
+
+    def test_unsupported_stage_schema_is_not_replayed_or_overwritten(self):
+        with patch("urllib.request.urlopen", side_effect=[stream(), stream()]):
+            self.client().complete_result("JSON puzzle")
+        path = self.root / "00-thinking.json"
+        original = json.loads(path.read_text(encoding="utf-8"))
+        for version in (None, 0, 2, "1", True):
+            with self.subTest(version=version):
+                record = dict(original)
+                record.pop("record_sha256")
+                if version is None:
+                    record.pop("schema_version")
+                else:
+                    record["schema_version"] = version
+                record["record_sha256"] = fingerprint_payload(record)
+                path.write_text(json.dumps(record), encoding="utf-8")
+                before = path.read_bytes()
+                with patch("urllib.request.urlopen") as network:
+                    with self.assertRaisesRegex(ValueError, "Unsupported stage journal schema"):
+                        self.client().complete_result("JSON puzzle")
+                network.assert_not_called()
+                self.assertEqual(path.read_bytes(), before)
 
 
 if __name__ == "__main__":

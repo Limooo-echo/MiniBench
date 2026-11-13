@@ -9,8 +9,8 @@ import yaml
 from minibench.factory.agents import (
     AGENT_NAMES,
     SAMPLED_AGENTS,
-    V2_ONLY_AGENTS,
 )
+from minibench.core.prompts import DEFAULT_PROMPT_VERSION
 from minibench.experiments.registry import TASK_FAMILIES
 
 
@@ -147,13 +147,11 @@ def _validate_agent_config(
 
     if "prompt_version" in agent and (
         not isinstance(agent["prompt_version"], str)
-        or agent["prompt_version"] not in {"v1", "v2"}
+        or agent["prompt_version"] != DEFAULT_PROMPT_VERSION
     ):
-        raise ValueError(f"{source}: agent.prompt_version must be v1 or v2")
-    prompt_version = agent.get("prompt_version", "v2")
-    if agent_name in V2_ONLY_AGENTS and prompt_version != "v2":
         raise ValueError(
-            f"{source}: agent.name={agent_name} requires prompt_version=v2"
+            f"{source}: agent.prompt_version must be {DEFAULT_PROMPT_VERSION}; "
+            "legacy prompt versions have been removed; use the current version for a new run"
         )
 
     if "trace" in agent and (

@@ -28,8 +28,6 @@ from minibench.core.agent import (
 from minibench.core.multimodal import ImageAttachment
 from minibench.core.prompts import (
     get_prompt_set,
-    FINAL_ANSWER_SYSTEM_PROMPT,
-    REASONING_SYSTEM_PROMPT,
     best_of_n_judge_prompt,
     candidate_prompt,
     finalize_prompt,
@@ -45,8 +43,6 @@ class BestOfNAgent(RuntimeBackedAgent, Agent):
     def __init__(self, client: ChatClient, config: ReasoningConfig | None = None):
         self.client = client
         self.config = config or ReasoningConfig()
-        if self.config.prompt_version != "v2":
-            raise ValueError("best-of-n requires prompt_version='v2'")
         if self.config.samples < 2:
             raise ValueError("best-of-n requires samples >= 2")
         if self.config.reasoning_temperature <= 0:

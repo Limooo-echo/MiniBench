@@ -14,6 +14,7 @@ from minibench.agents.self_consistency import SelfConsistencyAgent
 from minibench.agents.simple import PredictionFileAgent
 from minibench.agents.tree_of_thought import TreeOfThoughtAgent
 from minibench.core.agent import Agent, ChatClient, ReasoningConfig
+from minibench.core.prompts import DEFAULT_PROMPT_VERSION
 from minibench.factory.providers import OpenAICompatibleClient, resolve_provider
 
 
@@ -43,13 +44,6 @@ AGENT_NAMES = (
     LeastToMostAgent.name,
 )
 
-V2_ONLY_AGENTS = frozenset(
-    {
-        BestOfNAgent.name,
-        TreeOfThoughtAgent.name,
-        LeastToMostAgent.name,
-    }
-)
 SAMPLED_AGENTS = frozenset(
     {
         SelfConsistencyAgent.name,
@@ -114,7 +108,7 @@ def make_agent(
     reasoning_temperature: float = 0.7,
     final_temperature: float = 0.0,
     max_reasoning_tokens: int = 512,
-    prompt_version: str = "v2",
+    prompt_version: str = DEFAULT_PROMPT_VERSION,
     trace: str = "summary",
     max_llm_calls: int | None = None,
     max_total_tokens: int | None = None,
@@ -129,6 +123,11 @@ def make_agent(
     retry_initial_backoff_seconds: float = 1.0,
     retry_max_backoff_seconds: float = 30.0,
 ) -> Agent:
+    if prompt_version != DEFAULT_PROMPT_VERSION:
+        raise ValueError(
+            f"prompt_version must be {DEFAULT_PROMPT_VERSION!r}; "
+            "legacy prompt versions have been removed"
+        )
     if predictions:
         return PredictionFileAgent(predictions)
     if name not in AGENT_NAMES:
@@ -152,8 +151,6 @@ def make_agent(
     if name == PassthroughAgent.name:
         return PassthroughAgent(client)
 
-    if name in V2_ONLY_AGENTS and prompt_version != "v2":
-        raise ValueError(f"{name} requires prompt_version='v2'")
     if name in SAMPLED_AGENTS:
         if isinstance(samples, bool) or not isinstance(samples, int) or samples < 2:
             raise ValueError(f"{name} requires samples >= 2")
@@ -213,7 +210,7 @@ def make_agent_from_config(
         reasoning_temperature=float(agent_config.get("reasoning_temperature", 0.7)),
         final_temperature=float(agent_config.get("final_temperature", 0.0)),
         max_reasoning_tokens=int(agent_config.get("max_reasoning_tokens", 512)),
-        prompt_version=str(agent_config.get("prompt_version", "v2")),
+        prompt_version=str(agent_config.get("prompt_version", DEFAULT_PROMPT_VERSION)),
         trace=str(agent_config.get("trace", "summary")),
         max_llm_calls=_optional_int(agent_config, "max_llm_calls"),
         max_total_tokens=_optional_int(agent_config, "max_total_tokens"),

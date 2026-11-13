@@ -22,7 +22,6 @@ from minibench.core.agent import (
 )
 from minibench.core.multimodal import ImageAttachment
 from minibench.core.prompts import (
-    FINAL_ANSWER_SYSTEM_PROMPT,
     direct_prompt,
     get_prompt_set,
 )

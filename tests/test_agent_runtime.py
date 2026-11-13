@@ -2,6 +2,7 @@ import hashlib
 import unittest
 
 from minibench.agents.cot import CoTAgent
+from minibench.agents.direct import DirectAgent
 from minibench.core.agent import CompletionResult, ReasoningConfig
 from minibench.core.metrics import (
     finish_task_metrics,
@@ -66,6 +67,34 @@ class WrapperAgent:
 
 
 class AgentRuntimeTests(unittest.TestCase):
+    def test_agent_rejects_a_runtime_with_a_different_prompt_version(self):
+        for agent_type in (DirectAgent, CoTAgent):
+            for runtime_version, agent_version in (("v1", "v2"), ("v99", "v2")):
+                with self.subTest(agent=agent_type.name, runtime=runtime_version):
+                    client = LegacyClient([])
+                    runtime = AgentRuntime(client, prompt_version=runtime_version)
+                    with self.assertRaisesRegex(ValueError, "prompt_version.*mismatch"):
+                        agent_type(runtime, ReasoningConfig(prompt_version=agent_version))
+                    self.assertEqual(runtime.prompt_version, runtime_version)
+                    self.assertEqual(client.calls, [])
+
+    def test_reused_runtime_records_the_actual_agent_prompt_version(self):
+        for version in ("v2",):
+            for existing_version in (None, version):
+                with self.subTest(version=version, existing=existing_version):
+                    client = LegacyClient(['{"ok":true}'])
+                    runtime = AgentRuntime(
+                        client, prompt_version=existing_version, trace_mode="full",
+                    )
+                    agent = DirectAgent(runtime, ReasoningConfig(prompt_version=version))
+                    agent.generate("Task", None)
+
+                    self.assertIs(agent.runtime, runtime)
+                    self.assertEqual(runtime.last_run.metadata["prompt_version"], version)
+                    stage = runtime.last_run.stages[0]
+                    self.assertEqual(stage.metadata["prompt_version"], version)
+                    self.assertEqual(stage.prompt.startswith("<OBJECTIVE>"), version == "v2")
+
     def test_legacy_complete_fallback_records_summary_trace(self):
         client = LegacyClient(['{"ok":true}'])
         runtime = AgentRuntime(client, trace_mode="summary")

@@ -164,8 +164,9 @@ class AgentFactoryTests(unittest.TestCase):
         self.assertIsInstance(least, LeastToMostAgent)
         self.assertEqual(least.config.max_subproblems, 6)
 
-    def test_v2_only_agents_reject_v1(self):
-        for name in ("best-of-n", "tot", "least-to-most"):
+    def test_all_agents_reject_removed_v1(self):
+        for name in ("passthrough", "direct", "cot", "self-consistency", "best-of-n",
+                     "tot", "plan-then-solve", "critic-refine", "least-to-most"):
             with self.subTest(agent=name):
                 with self.assertRaisesRegex(ValueError, "v2"):
                     make_agent(

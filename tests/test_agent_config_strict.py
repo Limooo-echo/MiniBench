@@ -33,7 +33,7 @@ class StrictAgentConfigTests(unittest.TestCase):
             {"name": "passthrough", "max_tokens": 128},
             {
                 "name": "direct",
-                "prompt_version": "v1",
+                "prompt_version": "v2",
                 "trace": "off",
                 "max_llm_calls": 2,
                 "max_total_tokens": 100,
@@ -126,10 +126,11 @@ class StrictAgentConfigTests(unittest.TestCase):
                         )
                     )
 
-    def test_v2_only_architectures_reject_v1(self):
-        for name in ("best-of-n", "tot", "least-to-most"):
+    def test_all_reasoning_architectures_reject_removed_v1(self):
+        for name in ("direct", "cot", "self-consistency", "best-of-n", "tot",
+                     "plan-then-solve", "critic-refine", "least-to-most"):
             with self.subTest(agent=name):
-                with self.assertRaisesRegex(ValueError, "requires prompt_version=v2"):
+                with self.assertRaisesRegex(ValueError, "legacy prompt versions have been removed"):
                     validate_experiment_config(
                         experiment(
                             {

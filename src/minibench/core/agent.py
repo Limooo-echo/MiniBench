@@ -4,6 +4,7 @@ from dataclasses import dataclass, field
 from typing import Any, Literal, Protocol, Sequence, TypedDict
 
 from minibench.core.multimodal import ImageAttachment
+from minibench.core.prompts import DEFAULT_PROMPT_VERSION
 
 
 class ChatMessage(TypedDict):
@@ -135,7 +136,7 @@ class ReasoningConfig:
     final_temperature: float = 0.0
     max_reasoning_tokens: int = 512
     final_max_tokens: int = 64
-    prompt_version: str = "v2"
+    prompt_version: str = DEFAULT_PROMPT_VERSION
     trace: Literal["off", "summary", "full"] = "summary"
     max_llm_calls: int | None = None
     max_total_tokens: int | None = None
@@ -154,8 +155,11 @@ class ReasoningConfig:
             raise ValueError("max_reasoning_tokens must be at least 1")
         if self.final_max_tokens < 1:
             raise ValueError("final_max_tokens must be at least 1")
-        if self.prompt_version not in {"v1", "v2"}:
-            raise ValueError("prompt_version must be 'v1' or 'v2'")
+        if self.prompt_version != DEFAULT_PROMPT_VERSION:
+            raise ValueError(
+                f"prompt_version must be {DEFAULT_PROMPT_VERSION!r}; "
+                "legacy prompt versions have been removed"
+            )
         if self.trace not in {"off", "summary", "full"}:
             raise ValueError("trace must be 'off', 'summary', or 'full'")
         for name, value in (

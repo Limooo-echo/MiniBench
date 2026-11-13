@@ -27,6 +27,7 @@ from minibench.factory.providers import OpenAICompatibleClient
 
 
 ZEBRA_FINALIZATION_VERSION = "zebra-grid-finalization-v1"
+_STAGE_SCHEMA_VERSION = 1
 ZEBRA_FINAL_SYSTEM_PROMPT = (
     "The thinking stage has ended. Submit the complete answer to the original "
     "Zebra logic-grid puzzle. Use the existing reasoning and draft as fallible "
@@ -197,6 +198,12 @@ class ZebraQwenClient(OpenAICompatibleClient):
         saved_path = self.journal_dir / f"{stage}.json"
         if saved_path.exists():
             saved = json.loads(saved_path.read_text(encoding="utf-8"))
+            if (
+                not isinstance(saved, dict)
+                or type(saved.get("schema_version")) is not int
+                or saved["schema_version"] != _STAGE_SCHEMA_VERSION
+            ):
+                raise ValueError(f"Unsupported stage journal schema: {stage}")
             checksum = saved.pop("record_sha256", None)
             if checksum != fingerprint_payload(saved):
                 raise ValueError(f"Corrupt stage journal: {stage}")
@@ -214,7 +221,7 @@ class ZebraQwenClient(OpenAICompatibleClient):
             return replace(result, metadata={**result.metadata, "replayed": True})
         result = self._stream(stage, payload, allow_abort=allow_abort)
         record = {
-            "schema_version": 1,
+            "schema_version": _STAGE_SCHEMA_VERSION,
             "status": "provider_json_abort" if result.metadata.get("provider_json_abort") else "completed",
             "request_sha256": identity, "request": payload, "endpoint": self.endpoint,
             "response": asdict(result),

@@ -613,6 +613,18 @@ def _score_multimodal_output(
             task_success = False
             score = 0.0
             reasons = ["missing_boolean_solvable"]
+        elif declared_solvable != task.solution_exists:
+            # The multimodal protocol has an explicit solvability field. Legacy
+            # direct-answer aliases must not override a contradictory value.
+            task_success = False
+            score = 0.0
+            reasons = ["incorrect_solvability_claim"]
+        elif declared_solvable and not _is_string_list(payload["path"]):
+            # In particular, path=null must not fall back to the old vertices
+            # alias accepted by the lenient direct-answer extractor.
+            task_success = False
+            score = 0.0
+            reasons = ["invalid_path_field"]
 
     recognized_vertices, recognized_edges = extract_graph_transcription(raw_output)
     predicted_vertices = recognized_vertices or []

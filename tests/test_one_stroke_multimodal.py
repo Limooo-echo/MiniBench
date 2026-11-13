@@ -248,6 +248,40 @@ class OneStrokeMultimodalEvaluationTests(unittest.TestCase):
         self.assertFalse(result.response_schema_valid)
         self.assertEqual(result.reasons, ["missing_path_field"])
 
+    def test_legacy_no_solution_alias_cannot_override_explicit_solvable(self):
+        task = next(task for task in self.tasks if not task.solution_exists)
+        for alias in ({"no_solution": True}, {"solution_exists": False}):
+            with self.subTest(alias=alias):
+                class ContradictoryAgent(OracleMultimodalAgent):
+                    def _answer(self, task):
+                        payload = json.loads(super()._answer(task))
+                        payload.update(solvable=True, **alias)
+                        return json.dumps(payload)
+
+                result = evaluate_one_stroke_tasks([task], ContradictoryAgent())[0]
+                self.assertFalse(result.success)
+                self.assertEqual(result.score, 0.0)
+                self.assertFalse(result.joint_success)
+                self.assertTrue(result.graph_transcription_exact)
+                self.assertEqual(result.reasons, ["incorrect_solvability_claim"])
+
+    def test_legacy_vertices_alias_cannot_replace_multimodal_null_path(self):
+        task = next(task for task in self.tasks if task.solution_exists)
+
+        class LegacyPathAgent(OracleMultimodalAgent):
+            def _answer(self, task):
+                payload = json.loads(super()._answer(task))
+                payload["vertices"] = payload["path"]
+                payload["path"] = None
+                return json.dumps(payload)
+
+        result = evaluate_one_stroke_tasks([task], LegacyPathAgent())[0]
+        self.assertFalse(result.success)
+        self.assertEqual(result.score, 0.0)
+        self.assertFalse(result.joint_success)
+        self.assertTrue(result.graph_transcription_exact)
+        self.assertEqual(result.reasons, ["invalid_path_field"])
+
 
 if __name__ == "__main__":
     unittest.main()

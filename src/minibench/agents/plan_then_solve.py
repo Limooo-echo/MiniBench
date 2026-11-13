@@ -23,8 +23,6 @@ from minibench.core.agent import (
 from minibench.core.multimodal import ImageAttachment
 from minibench.core.prompts import (
     get_prompt_set,
-    FINAL_ANSWER_SYSTEM_PROMPT,
-    REASONING_SYSTEM_PROMPT,
     finalize_prompt,
     plan_prompt,
     solve_with_plan_prompt,
@@ -107,10 +105,6 @@ class PlanThenSolveAgent(RuntimeBackedAgent, Agent):
             callback=callback,
         )
 
-    @property
-    def _structured_internal(self) -> bool:
-        return self.config.prompt_version == "v2"
-
     def _generate_messages(
         self,
         messages: Sequence[ChatMessage],
@@ -137,9 +131,9 @@ class PlanThenSolveAgent(RuntimeBackedAgent, Agent):
             phase_system_prompt=self.prompt_set.reasoning_system_prompt,
             temperature=self.config.reasoning_temperature,
             max_tokens=self.config.max_reasoning_tokens,
-            json_mode=self._structured_internal,
+            json_mode=True,
             stage_name="plan-then-solve.plan",
-            strict_json=self._structured_internal,
+            strict_json=True,
             repair_format=self.config.max_format_repairs > 0,
         )
         solution = complete_transformed_messages(
@@ -153,9 +147,9 @@ class PlanThenSolveAgent(RuntimeBackedAgent, Agent):
             phase_system_prompt=self.prompt_set.reasoning_system_prompt,
             temperature=self.config.reasoning_temperature,
             max_tokens=self.config.max_reasoning_tokens,
-            json_mode=self._structured_internal,
+            json_mode=True,
             stage_name="plan-then-solve.solve",
-            strict_json=self._structured_internal,
+            strict_json=True,
             repair_format=self.config.max_format_repairs > 0,
         )
         return complete_transformed_messages(
@@ -186,10 +180,10 @@ class PlanThenSolveAgent(RuntimeBackedAgent, Agent):
             system_prompt=self.prompt_set.reasoning_system_prompt,
             temperature=self.config.reasoning_temperature,
             max_tokens=self.config.max_reasoning_tokens,
-            json_mode=self._structured_internal,
+            json_mode=True,
             images=images,
             stage_name="plan-then-solve.plan",
-            strict_json=self._structured_internal,
+            strict_json=True,
             repair_format=self.config.max_format_repairs > 0,
         )
         solution = self.runtime.complete(
@@ -201,10 +195,10 @@ class PlanThenSolveAgent(RuntimeBackedAgent, Agent):
             system_prompt=self.prompt_set.reasoning_system_prompt,
             temperature=self.config.reasoning_temperature,
             max_tokens=self.config.max_reasoning_tokens,
-            json_mode=self._structured_internal,
+            json_mode=True,
             images=images,
             stage_name="plan-then-solve.solve",
-            strict_json=self._structured_internal,
+            strict_json=True,
             repair_format=self.config.max_format_repairs > 0,
         )
         return self.runtime.complete(

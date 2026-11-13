@@ -2,6 +2,20 @@
 
 ## Unreleased — project organization
 
+- Unified shared Agent prompts on V2 and removed V1 execution templates and
+  branches. Existing V2 and task prompt text is unchanged. V1 result artifacts
+  remain readable; migrate V1 configs to V2 in a new run directory rather than
+  resuming or relabeling old runs. Mahjong configs now use the V2 stage contract.
+- Zebra WSL launchers respect the activated/documented Python environment and
+  `MINIBENCH_PYTHON`, with the old `.venv-wsl` retained as a fallback. Resume
+  launchers handle help, missing arguments and options before the batch path.
+- Corrected the default Zebra CoT run label to `zebra-cot-100`; existing archived
+  run directories are unchanged. Task prompts and agent selection are unchanged.
+- Fixed Zebra JSON extraction for quoted braces and escaped quotes, and rejected
+  incompatible Qwen stage-journal schemas before replay. Reused Agent runtimes
+  must agree with the Agent's prompt version so trace metadata stays accurate.
+- One-stroke multimodal scoring now requires the canonical `solvable` and `path`
+  fields to be correct; legacy direct-answer aliases cannot override them.
 - Split CLI handlers into `commands/` and experiment orchestration into
   `experiments/`. Removed `factory.experiments`; use the new modules directly.
 - Removed the deprecated `openai-compatible` agent name and

@@ -45,61 +45,31 @@ class PromptRegistryTests(unittest.TestCase):
     def test_default_and_versioned_system_prompts(self) -> None:
         self.assertEqual(DEFAULT_PROMPT_VERSION, "v2")
         self.assertEqual(get_prompt_set().version, "v2")
-        legacy = get_prompt_set(" V1 ")
-        self.assertEqual(legacy.final_answer_system_prompt, FINAL_ANSWER_SYSTEM_PROMPT)
-        self.assertEqual(legacy.reasoning_system_prompt, REASONING_SYSTEM_PROMPT)
-        self.assertEqual(legacy.critic_system_prompt, CRITIC_SYSTEM_PROMPT)
-        with self.assertRaisesRegex(ValueError, "unknown prompt version"):
-            get_prompt_set("v99")
+        current = get_prompt_set(" V2 ")
+        self.assertEqual(set(PROMPT_REGISTRY), {"v2"})
+        self.assertEqual(current.final_answer_system_prompt, FINAL_ANSWER_SYSTEM_PROMPT)
+        self.assertEqual(current.reasoning_system_prompt, REASONING_SYSTEM_PROMPT)
+        self.assertEqual(current.critic_system_prompt, CRITIC_SYSTEM_PROMPT)
+        for version in ("v1", " V1 ", "v99"):
+            with self.subTest(version=version):
+                with self.assertRaisesRegex(ValueError, "unknown prompt version"):
+                    get_prompt_set(version)
 
-    def test_v1_templates_are_exactly_preserved(self) -> None:
-        task = "TASK"
-        self.assertEqual(
-            direct_prompt(task, version="v1"),
-            "TASK\n\nSolve the task. Return only the required JSON object.",
+    def test_removed_templates_cannot_be_selected(self) -> None:
+        calls = (
+            lambda: direct_prompt("TASK", version="v1"),
+            lambda: cot_prompt("TASK", version="v1"),
+            lambda: plan_prompt("TASK", version="v1"),
+            lambda: solve_with_plan_prompt("TASK", {}, version="v1"),
+            lambda: candidate_prompt("TASK", 1, version="v1"),
+            lambda: judge_prompt("TASK", ["A", "B"], version="v1"),
+            lambda: finalize_prompt("TASK", "WHY", version="v1"),
+            lambda: critic_prompt("TASK", "DRAFT", version="v1"),
+            lambda: refine_prompt("TASK", "DRAFT", {}, version="v1"),
         )
-        self.assertEqual(
-            cot_prompt(task, version="v1"),
-            "TASK\n\nReason step by step about the task. State the proposed answer at the "
-            "end in plain text; do not emit the final JSON object in this internal stage.",
-        )
-        self.assertEqual(
-            plan_prompt(task, version="v1"),
-            "TASK\n\nCreate a short plan for solving this task without external tools.",
-        )
-        self.assertEqual(
-            solve_with_plan_prompt(task, "PLAN", version="v1"),
-            "TASK\n\nPlan:\n\nPLAN\n\nUse the plan to solve the task with substantive reasoning. "
-            "State the proposed answer at the end in plain text; do not emit the final JSON "
-            "object in this internal stage.",
-        )
-        self.assertEqual(
-            candidate_prompt(task, 2, version="v1"),
-            "TASK\n\nGenerate a distinct, substantive candidate reasoning path 2. "
-            "State its proposed answer in plain text; do not emit the final JSON "
-            "object in this internal stage.",
-        )
-        self.assertEqual(
-            judge_prompt(task, ["A", "B"], version="v1"),
-            "TASK\n\nCandidate solutions:\n\nCandidate 1:\nA\n\nCandidate 2:\nB"
-            "\n\nSelect the best candidate answer. Return only the required JSON "
-            "object using the schema requested in the original task.",
-        )
-        self.assertEqual(
-            finalize_prompt(task, "WHY", version="v1"),
-            "TASK\n\nReasoning or draft answer:\n\nWHY\n\nConvert the final answer "
-            "to exactly one JSON object using the schema requested in the original task.",
-        )
-        self.assertEqual(
-            critic_prompt(task, "DRAFT", version="v1"),
-            "TASK\n\nDraft answer:\n\nDRAFT\n\nReview the draft. If it is wrong or "
-            "malformed, explain the correction and the expected output schema.",
-        )
-        self.assertEqual(
-            refine_prompt(task, "DRAFT", "FIX", version="v1"),
-            "TASK\n\nDraft answer:\n\nDRAFT\n\nCritique:\n\nFIX\n\nReturn the "
-            "corrected final answer as exactly one JSON object.",
-        )
+        for call in calls:
+            with self.assertRaisesRegex(ValueError, "unknown prompt version"):
+                call()
 
     def test_every_v2_stage_uses_the_six_section_contract(self) -> None:
         prompts = {
@@ -177,13 +147,62 @@ class PromptRegistryTests(unittest.TestCase):
                 self.assertIs(contract["additionalProperties"], False)
                 self.assertTrue(contract["required"])
 
-    def test_new_algorithms_start_at_v2(self) -> None:
-        with self.assertRaisesRegex(ValueError, "only available"):
+    def test_all_algorithms_reject_removed_prompt_versions(self) -> None:
+        with self.assertRaisesRegex(ValueError, "unknown prompt version"):
             best_of_n_judge_prompt("task", ["a", "b"], version="v1")
-        with self.assertRaisesRegex(ValueError, "requires"):
+        with self.assertRaisesRegex(ValueError, "unknown prompt version"):
             tot_propose_prompt("task", {}, 0, version="v1")
-        with self.assertRaisesRegex(ValueError, "requires"):
+        with self.assertRaisesRegex(ValueError, "unknown prompt version"):
             least_to_most_decompose_prompt("task", version="v1")
+
+    def test_current_prompt_text_matches_pre_cleanup_snapshots(self) -> None:
+        prompt_set = get_prompt_set()
+        calls = {
+            'direct': ('Task',),
+            'cot': ('Task',),
+            'plan': ('Task',),
+            'solve_with_plan': ('Task', {'steps': ['one']}),
+            'candidate': ('Task', 1),
+            'best_of_n_judge': ('Task', {'a': 'A', 'b': 'B'}),
+            'finalize': ('Task', 'reason'),
+            'critic': ('Task', 'draft'),
+            'refine': ('Task', 'draft', {'issues': []}),
+            'tot_propose': ('Task', {'node_id': 'root'}, 0),
+            'tot_evaluate': ('Task', {'a': {'thought': 'one'}}),
+            'tot_finalize': ('Task', [{'thought': 'one'}]),
+            'least_to_most_decompose': ('Task', 3),
+            'least_to_most_solve': ('Task', 'part', []),
+            'least_to_most_finalize': ('Task', ['part'], [{'result': 1}]),
+        }
+        expected = {
+            'direct': 'ba87802aa44e2e5fa70b863b6672cc56058d472b9b8f3e7d583fe2c919a33741',
+            'cot': '6e243dcef13a3d38ff2629131e8b4d35ee1ff42ff8911f7996cee4b4ff561a2c',
+            'plan': '5b07d72c380b0454de057f8d38c868bfa51b8d9955c505d557fd0088a4ae979d',
+            'solve_with_plan': 'ee399dc6504b8ae4d74a36099a75a26b534ba1d06f6bb577ea161768686ced8f',
+            'candidate': '8573b009eabd6fbd4f70fe51fa6921844d039a33e7ab3442fb6e68c836d17982',
+            'best_of_n_judge': 'b5a99d7ccd45da8da6ef8c305698597ace3671d5ec702953bed27769b636e457',
+            'finalize': '55f9bb754758a06b17a9cb4b417d5af24e182ce468c17239e216820c286582a2',
+            'critic': 'e020179a30a641213d45ed5c9361e206d3dd5fd90407d93939f3d888fac1728b',
+            'refine': '6642d3faca953f51573d88c6d95d9bec39385df4e2d9e0162f7ce295f6779e9b',
+            'tot_propose': '01315ad841e3111fa07aaffdabe0aee5c00e002b007979db2bdde6dd14a983b8',
+            'tot_evaluate': 'b49c42fbae5ea78efbb1b0b9fcf66ceb7eb683390047a3845c6f5802025f4e0d',
+            'tot_finalize': '57cfef666620ee8eadfe8a03e3a067688bbe01b737447468611138daf6c10005',
+            'least_to_most_decompose': 'e2341ad69f5c38ff078825d0240d7eb850a18e61380508675786f1ab662f4c79',
+            'least_to_most_solve': '9db67cb37c53ad5001d37740be49999238cdd67b15d5218e8147596543bcb443',
+            'least_to_most_finalize': '494dd4102ebe4c38fb68f5f6802f39131983c41e3efe5488d0324dfe74ddce2c',
+            'final_answer_system_prompt': '770b3f788873e108a0e5cb24f7e5b9fb33f12b210826e9bf4e754dd0de56050f',
+            'reasoning_system_prompt': '73f9b5a2aa630a11c179590cb5b9c67c48ae71bc1c393e7306068cc1ac4f7b09',
+            'critic_system_prompt': '6db264914f4fedd84ed275b7474b8f7c579f41d5e5eee32556a9c7761ec3c8da',
+        }
+        actual = {name: getattr(prompt_set, name)(*args) for name, args in calls.items()}
+        actual.update({name: getattr(prompt_set, name) for name in (
+            'final_answer_system_prompt',
+            'reasoning_system_prompt',
+            'critic_system_prompt',
+        )})
+        for name, prompt in actual.items():
+            with self.subTest(stage=name):
+                self.assertEqual(hashlib.sha256(prompt.encode("utf-8")).hexdigest(), expected[name])
 
     def test_rendering_and_hash_are_deterministic(self) -> None:
         first = best_of_n_judge_prompt("任务", {"candidate-1": {"b": 2, "a": 1}})

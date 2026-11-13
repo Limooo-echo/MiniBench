@@ -20,6 +20,13 @@ def make_runtime(client: ChatClient, config: ReasoningConfig) -> AgentRuntime:
     if isinstance(client, AgentRuntime):
         if client.prompt_version is None:
             client.prompt_version = config.prompt_version
+        elif client.prompt_version != config.prompt_version:
+            raise ValueError(
+                "prompt_version mismatch: "
+                f"runtime uses {client.prompt_version!r}, "
+                f"agent uses {config.prompt_version!r}; "
+                "create a separate runtime for each prompt version"
+            )
         return client
     return AgentRuntime(
         client,

@@ -22,6 +22,7 @@
 
 ```bash
 cd /mnt/d/AAALimoWork/CS/Seminar/MiniBench
+source ~/.venvs/minibench/bin/activate
 bash scripts/run_zebra_paired_wsl.sh
 ```
 
@@ -30,19 +31,19 @@ bash scripts/run_zebra_paired_wsl.sh
 只做离线验证、不调用 API：
 
 ```bash
-.venv-wsl/bin/python scripts/run_zebra_paired.py --preflight
+python scripts/run_zebra_paired.py --preflight
 ```
 
 冻结集已存在时不要重建或覆盖；重新核验：
 
 ```bash
-.venv-wsl/bin/python scripts/build_zebra_paired.py --verify-only
+python scripts/build_zebra_paired.py --verify-only
 ```
 
 如需在新环境生成数据（目标目录必须不存在）：
 
 ```bash
-.venv-wsl/bin/python scripts/build_zebra_paired.py
+python scripts/build_zebra_paired.py
 ```
 
 ## 结果与恢复

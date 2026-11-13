@@ -49,7 +49,7 @@ class MahjongMergeCompatibilityTests(unittest.TestCase):
         for path in paths:
             with self.subTest(path=path):
                 config = load_experiment_config(path)
-                self.assertEqual(config["agent"]["prompt_version"], "v1")
+                self.assertEqual(config["agent"]["prompt_version"], "v2")
                 self.assertNotIn("samples", config["agent"])
 
     def test_extracted_runner_runs_solo_and_selected_rule_channels(self):
@@ -72,7 +72,7 @@ class MahjongMergeCompatibilityTests(unittest.TestCase):
                     "run": {"output_dir": str(root), "run_name": "runner-merge"},
                 }
                 agent = CoTAgent(FakeClient(["complete hand", '{"action":"tsumo"}'] * 6),
-                                 ReasoningConfig(prompt_version="v1"))
+                                 ReasoningConfig(prompt_version="v2"))
                 with patch("minibench.experiments.runner.make_agent_from_config",
                            return_value=agent):
                     run_dir, summary = run_family_experiment(config)
@@ -95,18 +95,21 @@ class MahjongMergeCompatibilityTests(unittest.TestCase):
                                "terminal": True, "proposed_answer": {"action": "tsumo"}})
         evaluation = json.dumps({"evaluations": [{"node_id": "n0001", "score": 1,
                                  "valid": True, "terminal": True, "reason": "complete"}]})
+        plan = json.dumps({"steps": ["inspect melds", "declare tsumo"],
+                           "checks": ["four melds and a pair"]})
+        critique = json.dumps({"is_valid": True, "issues": [], "corrections": []})
         cases = (
-            (DirectAgent, [final], "v1"),
-            (CoTAgent, ["complete hand", final], "v1"),
-            (PlanThenSolveAgent, ["inspect melds", "complete hand", final], "v1"),
-            (CriticRefineAgent, ["complete hand", "valid shape", final], "v1"),
-            (TreeOfThoughtAgent, [proposal, evaluation, final], "v2"),
+            (DirectAgent, [final]),
+            (CoTAgent, ["complete hand", final]),
+            (PlanThenSolveAgent, [plan, final, final]),
+            (CriticRefineAgent, [final, critique, final]),
+            (TreeOfThoughtAgent, [proposal, evaluation, final]),
         )
         for task, evaluate, _ in self.families(tsumo_task()):
             for mode in ("full-hand", "history-only"):
-                for agent_type, responses, version in cases:
+                for agent_type, responses in cases:
                     with self.subTest(task=task.id, mode=mode, agent=agent_type.name):
-                        config = ReasoningConfig(prompt_version=version, max_depth=1,
+                        config = ReasoningConfig(prompt_version="v2", max_depth=1,
                                                  branching_factor=1, beam_width=1)
                         client = FakeClient(responses)
                         agent = agent_type(client, config)
@@ -117,6 +120,7 @@ class MahjongMergeCompatibilityTests(unittest.TestCase):
                         self.assertEqual(len(result.reasoning_traces), 1)
                         self.assertEqual([stage["output"] for stage in
                                           result.reasoning_traces[0]["stages"]], responses)
+                        self.assertEqual(result.reasoning_traces[0]["metadata"]["prompt_version"], "v2")
                         self.assertEqual(agent.config, config)
                         self.assertEqual(agent.runtime.trace_mode, "summary")
                         self.assertIsNone(agent.runtime.active_span_id)
@@ -126,7 +130,7 @@ class MahjongMergeCompatibilityTests(unittest.TestCase):
             for mode in ("full-hand", "history-only"):
                 with self.subTest(task=task.id, mode=mode):
                     client = FakeClient(["complete", "not JSON", "complete", '{"action":"tsumo"}'])
-                    agent = CoTAgent(client, ReasoningConfig(prompt_version="v1"))
+                    agent = CoTAgent(client, ReasoningConfig(prompt_version="v2"))
                     result = evaluate(task, agent, observation_mode=mode)
                     summary = summarize([result])
                     self.assertTrue(result.success)
@@ -149,7 +153,7 @@ class MahjongMergeCompatibilityTests(unittest.TestCase):
                 with self.subTest(task=task.id, mode=mode):
                     client = FailingClient(["discard 9s", '{"action":"discard","tile":"9s"}',
                                             RuntimeError("simulated transport timeout")])
-                    agent = CoTAgent(client, ReasoningConfig(prompt_version="v1"))
+                    agent = CoTAgent(client, ReasoningConfig(prompt_version="v2"))
                     result = evaluate(task, agent, observation_mode=mode)
                     summary = summarize([result])
                     self.assertIsNone(result.success)
@@ -192,15 +196,25 @@ class MahjongMergeCompatibilityTests(unittest.TestCase):
                              summary["stages"].values()), 26)
         self.assertEqual(summary["saved_reasoning_traces"], 1)
 
-    def test_legacy_cot_history_keeps_current_turn_and_conversation_instructions(self):
+    def test_v2_cot_history_keeps_current_turn_and_prior_conversation(self):
         client = FakeClient(["discard 9s", '{"action":"discard","tile":"9s"}',
                              "complete hand", '{"action":"tsumo"}'])
         result = evaluate_mahjong_solo_task(delayed_tsumo_task(),
-            CoTAgent(client, ReasoningConfig(prompt_version="v1")), observation_mode="history-only")
+            CoTAgent(client, ReasoningConfig(prompt_version="v2")), observation_mode="history-only")
         self.assertTrue(result.success)
-        self.assertIn("current turn", client.calls[2]["messages"][-1]["content"])
-        self.assertIn("this conversation", client.calls[3]["messages"][-1]["content"])
-        self.assertNotIn("Current hand", client.calls[2]["messages"][-1]["content"])
+        self.assertEqual(len(client.calls), 4)
+        for call in client.calls[2:]:
+            messages = call["messages"]
+            self.assertEqual([message["role"] for message in messages],
+                             ["user", "assistant", "user"])
+            self.assertEqual(messages[:-1], result.conversation[:2])
+            wrapped = messages[-1]["content"]
+            task_input = json.loads(wrapped.split("<INPUT>\n", 1)[1].split("\n</INPUT>", 1)[0])
+            self.assertEqual(task_input["task_prompt"], result.conversation[2]["content"])
+            self.assertNotIn("Current hand", task_input["task_prompt"])
+        final_prompt = client.calls[3]["messages"][-1]["content"]
+        prior_state = json.loads(final_prompt.split("<PRIOR_STATE>\n", 1)[1].split("\n</PRIOR_STATE>", 1)[0])
+        self.assertEqual(prior_state, {"reasoning_or_draft": "complete hand"})
 
     def test_offline_scorer_cannot_overwrite_strict_winning_tile_failures(self):
         task = {"id": "strict", "goal": "winning_tiles", "hand": list(tsumo_task().initial_hand)}

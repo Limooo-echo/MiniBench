@@ -24,8 +24,6 @@ from minibench.core.agent import (
 from minibench.core.multimodal import ImageAttachment
 from minibench.core.prompts import (
     get_prompt_set,
-    FINAL_ANSWER_SYSTEM_PROMPT,
-    REASONING_SYSTEM_PROMPT,
     tot_evaluate_prompt,
     tot_finalize_prompt,
     tot_propose_prompt,
@@ -80,8 +78,6 @@ class TreeOfThoughtAgent(RuntimeBackedAgent, Agent):
     def __init__(self, client: ChatClient, config: ReasoningConfig | None = None):
         self.client = client
         self.config = config or ReasoningConfig()
-        if self.config.prompt_version != "v2":
-            raise ValueError("the beam/BFS Tree of Thoughts architecture requires v2")
         self.runtime = make_runtime(client, self.config)
         self.prompt_set = get_prompt_set(self.config.prompt_version)
 

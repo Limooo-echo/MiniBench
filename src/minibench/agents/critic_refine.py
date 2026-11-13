@@ -23,10 +23,7 @@ from minibench.core.agent import (
 from minibench.core.multimodal import ImageAttachment
 from minibench.core.prompts import (
     get_prompt_set,
-    CRITIC_SYSTEM_PROMPT,
-    FINAL_ANSWER_SYSTEM_PROMPT,
     critic_prompt,
-    cot_prompt,
     direct_prompt,
     refine_prompt,
 )
@@ -108,10 +105,6 @@ class CriticRefineAgent(RuntimeBackedAgent, Agent):
             callback=callback,
         )
 
-    @property
-    def _structured_internal(self) -> bool:
-        return self.config.prompt_version == "v2"
-
     def _generate_messages(
         self,
         messages: Sequence[ChatMessage],
@@ -131,12 +124,11 @@ class CriticRefineAgent(RuntimeBackedAgent, Agent):
         draft = complete_transformed_messages(
             self.runtime,
             messages,
-            transform=lambda prompt: (direct_prompt if self._structured_internal else cot_prompt)(
+            transform=lambda prompt: direct_prompt(
                 prompt,
                 version=self.config.prompt_version,
             ),
-            phase_system_prompt=(self.prompt_set.final_answer_system_prompt if self._structured_internal
-                                 else self.prompt_set.reasoning_system_prompt),
+            phase_system_prompt=self.prompt_set.final_answer_system_prompt,
             temperature=self.config.reasoning_temperature,
             max_tokens=self.config.max_reasoning_tokens,
             json_mode=False,
@@ -153,9 +145,9 @@ class CriticRefineAgent(RuntimeBackedAgent, Agent):
             phase_system_prompt=self.prompt_set.critic_system_prompt,
             temperature=self.config.final_temperature,
             max_tokens=self.config.max_reasoning_tokens,
-            json_mode=self._structured_internal,
+            json_mode=True,
             stage_name="critic-refine.critique",
-            strict_json=self._structured_internal,
+            strict_json=True,
             repair_format=self.config.max_format_repairs > 0,
         )
         return complete_transformed_messages(
@@ -183,10 +175,9 @@ class CriticRefineAgent(RuntimeBackedAgent, Agent):
         images: Sequence[ImageAttachment],
     ) -> str:
         draft = self.runtime.complete(
-            (direct_prompt if self._structured_internal else cot_prompt)(
+            direct_prompt(
                 prompt, version=self.config.prompt_version),
-            system_prompt=(self.prompt_set.final_answer_system_prompt if self._structured_internal
-                           else self.prompt_set.reasoning_system_prompt),
+            system_prompt=self.prompt_set.final_answer_system_prompt,
             temperature=self.config.reasoning_temperature,
             max_tokens=self.config.max_reasoning_tokens,
             json_mode=False,
@@ -202,10 +193,10 @@ class CriticRefineAgent(RuntimeBackedAgent, Agent):
             system_prompt=self.prompt_set.critic_system_prompt,
             temperature=self.config.final_temperature,
             max_tokens=self.config.max_reasoning_tokens,
-            json_mode=self._structured_internal,
+            json_mode=True,
             images=images,
             stage_name="critic-refine.critique",
-            strict_json=self._structured_internal,
+            strict_json=True,
             repair_format=self.config.max_format_repairs > 0,
         )
         return self.runtime.complete(

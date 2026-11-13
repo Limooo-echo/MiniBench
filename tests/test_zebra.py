@@ -177,6 +177,34 @@ class ZebraTests(unittest.TestCase):
 
         self.assertEqual(parsed["reasoning"], "Solved.")
 
+    def test_scores_json_with_braces_and_escaped_quotes_in_reasoning(self):
+        task = zebra_task_from_dict(task_record())
+        for reasoning in (
+            "An opening brace { is just text.",
+            "A closing brace } is just text.",
+            'Quoted \\" text, a backslash \\ and an opening brace {.',
+            'A draft object {"solution":null} is just quoted evidence.',
+        ):
+            with self.subTest(reasoning=reasoning):
+                payload = json.loads(correct_output())
+                payload["reasoning"] = reasoning
+                output = '"Quoted prose" before JSON:\n' + json.dumps(payload, indent=2)
+                parsed = extract_last_complete_json(output)
+                self.assertEqual(parsed, payload)
+                self.assertTrue(score_zebra_output(task, output)["success"])
+
+    def test_does_not_repair_invalid_raw_newline_inside_json_string(self):
+        output = correct_output().replace("Solved.", "First line\nsecond line")
+        self.assertIsNone(extract_last_complete_json(output))
+        self.assertTrue(score_zebra_output(zebra_task_from_dict(task_record()), output)["no_answer"])
+
+    def test_last_complete_object_policy_is_preserved(self):
+        self.assertEqual(
+            extract_last_complete_json(correct_output() + '\n{"draft":'),
+            json.loads(correct_output()),
+        )
+        self.assertIsNone(extract_last_complete_json(correct_output() + '\n{"draft":}'))
+
     def test_scores_complete_grid_with_case_and_whitespace_normalization(self):
         score = score_zebra_output(zebra_task_from_dict(task_record()), correct_output())
 

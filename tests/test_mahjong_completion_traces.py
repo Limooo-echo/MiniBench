@@ -64,7 +64,7 @@ class MahjongCompletionTraceTests(unittest.TestCase):
                     api_key_env="TRACE_TEST_API_KEY",
                     extra_body={"enable_thinking": False},
                 )
-                agent = CoTAgent(client, ReasoningConfig(prompt_version="v1", max_reasoning_tokens=1024, final_max_tokens=1024))
+                agent = CoTAgent(client, ReasoningConfig(prompt_version="v2", max_reasoning_tokens=1024, final_max_tokens=1024))
                 replies = [
                     response("Incomplete draft 1", finish_reason="length", native_reasoning="Native 1", tokens=1024),
                     response(final),
@@ -87,6 +87,7 @@ class MahjongCompletionTraceTests(unittest.TestCase):
                 for index, record in enumerate(saved):
                     trace = record["reasoning_trace"]
                     self.assertEqual(trace["architecture"], "cot")
+                    self.assertEqual(trace["metadata"]["prompt_version"], "v2")
                     self.assertEqual(trace["reasoning"], ["Incomplete draft 1", "Complete draft 2"][index])
                     self.assertEqual(trace["final"], final)
                     self.assertEqual(trace["stage_metrics"]["reasoning"]["token_usage"]["completion_tokens"], [1024, 80][index])

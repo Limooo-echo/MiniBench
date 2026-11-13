@@ -391,9 +391,9 @@ CoT/ToT 等 phase-aware 包装器会在中间轮使用轻量消息调用，只�
 
 ### 4.4 麻将
 
-合并兼容说明：当前麻将 CoT 配置显式使用 `prompt_version: v1`，沿用本地已验证的内部推理提示词及 history-only 的 current-turn 包装；推理阶段不要求只输出任务 JSON。`samples` 已移除（新配置校验不接受 CoT 中无效的采样参数），原有温度和 token 上限保持不变。麻将评测使用原有三次动作尝试，关闭 runtime 的额外格式修复，避免首次回答指标被隐式修复改变；内部阶段输出按轮保存。非空截断推理仍进入 final，并保留 `finish_reason`。
+当前麻将 CoT 配置统一使用 `prompt_version: v2` 的阶段契约；任务专用提示词、原有温度和 token 上限保持不变。推理阶段允许在最终对象前输出推理，final 阶段按任务格式返回 JSON。`samples` 已移除（配置校验不接受 CoT 中无效的采样参数）。麻将评测保留三次动作尝试，关闭 runtime 的额外格式修复，避免首次回答指标被隐式修复改变；内部阶段输出按轮保存。非空截断推理仍进入 final，并保留 `finish_reason`。旧 V1 结果仍可读取，但不能用 V2 续跑或混作同一提示版本；迁移配置后须使用新的实验目录。
 
-main 的新 ToT 是 beam/BFS 搜索，使用 `prompt_version: v2` 及 `max_depth`、`branching_factor`、`beam_width`，不再是旧版三个候选再选择；旧 ToT 成绩不能当成新版 ToT 成绩混合汇总。要切换为新 ToT，请同时修改 `name` 和 `prompt_version`，并使用新的实验目录。
+当前 ToT 是 beam/BFS 搜索，使用 `prompt_version: v2` 及 `max_depth`、`branching_factor`、`beam_width`，不再是旧版三个候选再选择；旧 ToT 成绩不能当成新版 ToT 成绩混合汇总。切换为 ToT 时应修改 `name` 和搜索参数，保持 `prompt_version: v2`，并使用新的实验目录。
 
 | 配置 | 内容 |
 | --- | --- |
@@ -512,7 +512,7 @@ Agent 配置现在严格校验。字段放在不支持它的架构下会直接�
 | `tot` | 上述推理 Agent 字段 + `max_depth`、`branching_factor`、`beam_width`、`max_search_nodes` |
 | `least-to-most` | 上述推理 Agent 字段 + `max_subproblems` |
 
-`prompt_version` 默认 `v2`。`v1` 完整保留旧 Direct、CoT、Plan、Critic 等模板，供旧实验显式复现；新架构 `best-of-n`、真正的 `tot` 和 `least-to-most` 只支持 `v2`。v2 每个阶段都使用固定的 `<OBJECTIVE>`、`<INPUT>`、`<PRIOR_STATE>`、`<CONSTRAINTS>`、`<OUTPUT_CONTRACT>`、`<STOP_POLICY>` 六段契约，候选和状态以 JSON 安全编码。运行轨迹会记录 Prompt 版本和 SHA-256 hash。
+`prompt_version` 默认且仅支持 `v2`；V1 模板及执行分支已移除。V2 每个阶段都使用固定的 `<OBJECTIVE>`、`<INPUT>`、`<PRIOR_STATE>`、`<CONSTRAINTS>`、`<OUTPUT_CONTRACT>`、`<STOP_POLICY>` 六段契约，候选和状态以 JSON 安全编码。运行轨迹仍记录 Prompt 版本和 SHA-256 hash。历史 V1 结果保留且可读取；新执行或续跑不接受 `prompt_version: v1`。迁移时把配置改为 `v2` 并使用新的运行目录，不修改旧结果的版本标记或绕过恢复指纹检查。
 
 `trace` 默认 `summary`：
 
@@ -836,7 +836,7 @@ runs/                     # 运行输出，Git 忽略
 
 不保留 `factory.experiments` 导入转发层；调用代码直接使用上述模块。
 重复的 `one_stroke.yaml` 已删除，直接解题统一用 `one_stroke_direct.yaml`。
-`prompt_version: v1/v2` 是仍支持的显式 prompt 选项，本次没有删除或修改。
+共享 Agent 提示协议统一为 `prompt_version: v2`。V1 执行支持已移除，现有 V2 和任务专用 prompt 文案保持不变；历史结果读取及其版本标记保留。
 题库与历史结果保留；运行代码指纹会因源码整理而变化，旧运行目录不跨源码版本续跑。
 辅助绘图不再在导入时改写全局字体，单张图的设置在绘图结束后恢复。
 

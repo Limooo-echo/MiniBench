@@ -75,6 +75,8 @@ python -m unittest discover -s tests -p 'test_zebra*.py'
 
 也可以在 WSL 中运行 `bash scripts/run_zebra_history_wsl.sh`：启动器先做离线检查，再提示隐藏输入一次 API key，依次运行 Direct 的思考关闭与开启组。结果放在新建的 `runs/zebra-history-direct-qwen38flash-<时间>/` 下，包含 `thinking_off/`、`thinking_on/`、配置与源码快照、`console.log`、`batch-status.json`。密钥仅保留在运行进程环境中，不写入这些文件。`--preflight` 只检查、不调用 API。
 
+Zebra 的 WSL 启动器按以下顺序选择 Python：`MINIBENCH_PYTHON` 显式指定、当前激活的虚拟环境、README 标准环境 `~/.venvs/minibench`、旧项目环境 `.venv-wsl`，最后才使用 PATH 中的 Python。这样按 README 新安装的环境也能直接使用启动器；恢复冻结实验时仍需保持该环境的依赖版本一致。
+
 ```bash
 read -rsp 'DashScope API key: ' DASHSCOPE_API_KEY
 echo

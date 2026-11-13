@@ -111,6 +111,7 @@ class ExistingReasoningTopologyTests(unittest.TestCase):
                 1,
                 [0.1],
                 [32],
+                [True],
             ),
             (
                 CoTAgent,
@@ -118,6 +119,7 @@ class ExistingReasoningTopologyTests(unittest.TestCase):
                 2,
                 [0.8, 0.1],
                 [128, 32],
+                [False, True],
             ),
             (
                 PlanThenSolveAgent,
@@ -129,6 +131,7 @@ class ExistingReasoningTopologyTests(unittest.TestCase):
                 3,
                 [0.8, 0.8, 0.1],
                 [128, 128, 32],
+                [True, True, True],
             ),
             (
                 CriticRefineAgent,
@@ -140,10 +143,11 @@ class ExistingReasoningTopologyTests(unittest.TestCase):
                 3,
                 [0.8, 0.1, 0.1],
                 [128, 128, 32],
+                [False, True, True],
             ),
         )
         attachment = image()
-        for agent_type, responses, expected_calls, temperatures, token_limits in cases:
+        for agent_type, responses, expected_calls, temperatures, token_limits, json_modes in cases:
             with self.subTest(agent=agent_type.__name__):
                 client = FakeClient(responses)
                 agent = agent_type(client, reasoning_config())
@@ -164,6 +168,11 @@ class ExistingReasoningTopologyTests(unittest.TestCase):
                     [call["options"]["max_tokens"] for call in client.calls],
                     token_limits,
                 )
+                self.assertEqual(
+                    [call["options"]["json_mode"] for call in client.calls],
+                    json_modes,
+                )
+                self.assertEqual(agent.last_run.metadata["prompt_version"], "v2")
                 self.assertTrue(
                     all(
                         call["options"]["images"] == [attachment]
