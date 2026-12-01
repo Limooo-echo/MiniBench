@@ -110,8 +110,8 @@ class XiangqiMultimodalTests(unittest.TestCase):
         )
         self.assertIn("metrics", summary)
 
-    def test_thin_wrapper_delegates_to_unified_cli(self):
-        source = Path("scripts/run_task.py").read_text(encoding="utf-8")
+    def test_shell_launcher_delegates_to_unified_cli(self):
+        source = Path("scripts/run_tasks.sh").read_text(encoding="utf-8")
         self.assertIn("minibench.cli", source)
         self.assertNotIn("urllib.request", source)
 

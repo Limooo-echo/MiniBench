@@ -169,17 +169,19 @@ class MahjongSoloTests(unittest.TestCase):
     def test_cli_accepts_mahjong_solo_commands(self):
         evaluate_args = build_parser().parse_args(
             [
-                "evaluate-mahjong-solo",
+                "run",
+                "--task",
+                "mahjong_history",
                 "--agent",
                 "cot",
-                "--observation-mode",
-                "history-only",
+                "--eval",
+                "observation_mode=history-only",
             ]
         )
-        generate_args = build_parser().parse_args(["generate-mahjong-solo", "--count", "3"])
+        generate_args = build_parser().parse_args(["tools", "generate-mahjong-solo", "--count", "3"])
 
         self.assertEqual(evaluate_args.agent, "cot")
-        self.assertEqual(evaluate_args.observation_mode, "history-only")
+        self.assertEqual(evaluate_args.eval_overrides, ["observation_mode=history-only"])
         self.assertEqual(generate_args.count, 3)
 
     def test_extracts_action(self):
@@ -243,7 +245,11 @@ class MahjongSoloTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmpdir:
             args = build_parser().parse_args(
                 [
-                    "evaluate-mahjong-solo",
+                    "run",
+                    "--task",
+                    "mahjong_history",
+                    "--eval",
+                    "observation_mode=full-hand",
                     "--output-dir",
                     tmpdir,
                     "--run-name",
@@ -252,9 +258,12 @@ class MahjongSoloTests(unittest.TestCase):
             )
             with patch(
                 "minibench.datasets.mahjong_solo.dataset.load_mahjong_solo_tasks",
-                return_value=[tsumo_task(), tsumo_task()],
+                return_value=[
+                    replace(tsumo_task(), id="solo-timeout-1"),
+                    replace(tsumo_task(), id="solo-timeout-2"),
+                ],
             ), patch(
-                "minibench.commands.mahjong._make_cli_agent",
+                "minibench.experiments.runner.make_agent_from_config",
                 return_value=TimeoutOnSecondSoloCallAgent(),
             ):
                 with self.assertRaisesRegex(SystemExit, "partial results saved"):

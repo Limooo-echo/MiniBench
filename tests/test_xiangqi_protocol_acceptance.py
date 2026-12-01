@@ -6,7 +6,7 @@ import tempfile
 from types import SimpleNamespace
 import unittest
 
-from scripts.accept_xiangqi_protocol import CorrectAgent, replay_history, run_acceptance
+from tools.data.accept_xiangqi_protocol import CorrectAgent, replay_history, run_acceptance
 from tests.test_xiangqi_runtime_errors import task_fixture, board_fixture
 
 

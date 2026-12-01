@@ -1,0 +1,23 @@
+# [H] Zebra Multi-Turn History & State Tracking (100 shared puzzles x 3 memory protocols).
+default_agent: direct
+default_provider: deepseek
+
+token_defaults:
+  provider_max_tokens: 4096
+
+task:
+  family: zebra
+  path: data/zebra/history_eval.jsonl
+  limit: null
+  task_ids: []
+
+evaluation:
+  memory_modes:
+    - deferred_reasoning
+    - incremental_state
+    - incremental_state_pro
+  state_max_tokens: 2048
+  ack_max_tokens: 32
+  final_max_tokens: 4096
+  state_validation_timeout_ms: 10000
+  show_progress: true

@@ -7,7 +7,7 @@ from unittest.mock import patch
 from pathlib import Path
 import unittest
 
-spec = importlib.util.spec_from_file_location("build_h2", Path(__file__).resolve().parents[1] / "scripts/build_xiangqi_h2.py")
+spec = importlib.util.spec_from_file_location("build_h2", Path(__file__).resolve().parents[1] / "tools/data/build_xiangqi_h2.py")
 build_h2 = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(build_h2)
 

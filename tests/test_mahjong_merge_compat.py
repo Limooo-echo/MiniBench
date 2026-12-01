@@ -17,10 +17,10 @@ from minibench.datasets.mahjong_rule_variants.rules import RED_DRAGON_WILDCARD
 from minibench.datasets.mahjong_solo.evaluation import (
     evaluate_mahjong_solo_task, summarize_mahjong_solo,
 )
-from minibench.factory.config import load_experiment_config
+from minibench.factory.config import compose_experiment_config, list_config_presets
 from minibench.experiments.runner import run_family_experiment
 from minibench.scoring.adapters import score_record
-from scripts.summarize_mahjong_solo_traces import summarize_run
+from tools.data.summarize_mahjong_solo_traces import summarize_run
 from tests.test_mahjong_rule_variants import make_task
 from tests.test_mahjong_solo import delayed_tsumo_task, tsumo_task
 from tests.test_reasoning_agents import FakeClient
@@ -44,11 +44,11 @@ class MahjongMergeCompatibilityTests(unittest.TestCase):
         )
 
     def test_all_current_mahjong_configs_validate_after_strict_agent_merge(self):
-        paths = sorted(Path("config/experiments").glob("mahjong*.yaml"))
-        self.assertEqual(len(paths), 5)
-        for path in paths:
-            with self.subTest(path=path):
-                config = load_experiment_config(path)
+        presets = [p for p in list_config_presets("tasks") if p.startswith("mahjong_")]
+        self.assertEqual(len(presets), 4)
+        for preset in presets:
+            with self.subTest(preset=preset):
+                config = compose_experiment_config(task=preset)
                 self.assertEqual(config["agent"]["prompt_version"], "v2")
                 self.assertNotIn("samples", config["agent"])
 
@@ -67,7 +67,7 @@ class MahjongMergeCompatibilityTests(unittest.TestCase):
                 config = {
                     "task": {"family": family, "path": str(path), "limit": 1},
                     "agent": {"name": "cot"},
-                    "provider": {},
+                    "provider": {"name": "deepseek"},
                     "evaluation": evaluation,
                     "run": {"output_dir": str(root), "run_name": "runner-merge"},
                 }

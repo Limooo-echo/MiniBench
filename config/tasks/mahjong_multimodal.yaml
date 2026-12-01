@@ -1,0 +1,18 @@
+# [V] Riichi Mahjong Multimodal Visual Reasoning (600 mirrored tile-image tasks; requires vision provider).
+default_agent: cot
+default_provider: qwen
+
+token_defaults:
+  provider_max_tokens: 1024
+  max_reasoning_tokens: 1024
+
+task:
+  family: mahjong
+  path: data/mahjong/visual_tasks.jsonl
+  limit: null
+  task_ids: []
+
+evaluation:
+  input_modes:
+    - image
+  show_progress: true

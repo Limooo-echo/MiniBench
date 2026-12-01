@@ -1,0 +1,17 @@
+# DeepSeek official OpenAI-compatible API (text-only tasks).
+# Set DEEPSEEK_API_KEY in your environment before running.
+provider:
+  name: deepseek
+  model: deepseek-v4-flash
+  api_key_env: DEEPSEEK_API_KEY
+  supports_vision: false
+  temperature: 0.0
+  max_tokens: 1024
+  timeout: 120
+  json_mode: true
+  max_retries: 3
+  retry_initial_backoff_seconds: 1.0
+  retry_max_backoff_seconds: 30.0
+  extra_body:
+    thinking:
+      type: disabled

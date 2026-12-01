@@ -1,11 +1,9 @@
 # Zebra data
 
-The formal release uses the locally downloaded public `WildEval/ZebraLogic`
-`grid_mode/test` pool. Its 1,000 records contain real answer grids; the original
+The formal release uses the public `WildEval/ZebraLogic`
+`grid_mode/test` pool (`test-00000-of-00001.parquet`). Its 1,000 records contain real answer grids; the original
 `allenai/ZebraLogicBench` test split masks answers and cannot be used for scoring.
-The archive is at
-`D:/AAALimoWork/CS/Seminar/Dataset/ZebraLogic/grid_mode/test-00000-of-00001.parquet`.
-Its reviewed SHA256 is
+The reviewed source parquet SHA256 is
 `545cd5cce9c54575c7f74769b8f1250b8bb94f5745519c83b99b8db01f95924d`.
 
 ## Formal release
@@ -70,8 +68,8 @@ Install generation dependencies with `pip install -e ".[zebra-generation]"`.
 Stage and inspect a release before replacing the formal files:
 
 ```bash
-python scripts/build_zebra_release.py --target-total 100 --seed 20261013
-python scripts/build_zebra_release.py --target-total 100 --seed 20261013 --publish
+python tools/data/build_zebra_release.py --target-total 100 --seed 20261013
+python tools/data/build_zebra_release.py --target-total 100 --seed 20261013 --publish
 ```
 
 The builder verifies the source hash, reuses proofs only when the validator hash
@@ -81,8 +79,8 @@ uses the frozen legacy 45 records to reproduce the same selection. It makes no
 model calls. The old importer and derivation APIs remain available:
 
 ```bash
-python scripts/import_zebra_tasks.py --source-parquet "D:/AAALimoWork/CS/Seminar/Dataset/ZebraLogic/grid_mode/test-00000-of-00001.parquet" --target-total 100 --seed 20261013 --output tmp/zebra-import.jsonl
-python scripts/derive_zebra_variants.py --source data/zebra/eval.jsonl --target-total 100 --output-dir tmp/zebra-variants --seed 20261013
+python tools/data/import_zebra_tasks.py --source-parquet <path/to/test-00000-of-00001.parquet> --target-total 100 --seed 20261013 --output tmp/zebra-import.jsonl
+python tools/data/derive_zebra_variants.py --source data/zebra/eval.jsonl --target-total 100 --output-dir tmp/zebra-variants --seed 20261013
 ```
 
 The generic importer selects raw records; it does not replace the certified

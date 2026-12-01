@@ -292,9 +292,15 @@ def load_suite(path: Path) -> dict:
     protected = [path]
     seen_cells = set()
     for exp_id, exp in experiments.items():
-        family, dim = exp.get("family"), exp.get("dimension")
+        raw_family, dim = exp.get("family"), exp.get("dimension")
+        family = (
+            raw_family.replace("-", "_")
+            if isinstance(raw_family, str) and (raw_family, dim) not in CONDITIONS
+            and (raw_family.replace("-", "_"), dim) in CONDITIONS
+            else raw_family
+        )
         if (family, dim) not in CONDITIONS:
-            raise ValueError(f"Unsupported v1 condition: {family}/{dim}")
+            raise ValueError(f"Unsupported v1 condition: {raw_family}/{dim}")
         task_family = CONDITIONS[family, dim][0]
         if (task_family, dim) in seen_cells:
             raise ValueError(f"Only one frozen experiment per task/dimension: {task_family}/{dim}")

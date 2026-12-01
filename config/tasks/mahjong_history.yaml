@@ -1,0 +1,17 @@
+# [H] Riichi Mahjong History-Only Solo Draw-Discard (100 multi-turn episodes).
+default_agent: cot
+default_provider: deepseek
+
+token_defaults:
+  provider_max_tokens: 512
+  max_reasoning_tokens: 2048
+
+task:
+  family: mahjong_solo
+  path: data/mahjong_solo/tasks_win.jsonl
+  limit: null
+  task_ids: []
+
+evaluation:
+  observation_mode: history-only
+  show_progress: true

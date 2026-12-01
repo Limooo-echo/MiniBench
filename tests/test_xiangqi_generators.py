@@ -5,7 +5,7 @@ from pathlib import Path
 import sys
 import unittest
 from unittest.mock import patch
-sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "tools" / "data"))
 import build_xiangqi_c2 as c2
 import generate_xiangqi_c2_candidates as mining
 import build_xiangqi_m2_from_d3 as m2

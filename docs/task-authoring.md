@@ -7,7 +7,18 @@ MiniBench currently has several task families:
 - Xiangqi schema-v2 tasks under `data/xiangqi/<family>/tasks.jsonl`.
 - One-stroke graph puzzles in `data/one_stroke/direct.jsonl`, `history.jsonl`,
   and `multimodal.jsonl`.
-- Riichi Mahjong tile-shape tasks in `data/mahjong_tasks.jsonl`.
+- Riichi Mahjong tile-shape tasks in `data/mahjong/tasks.jsonl` and solo draw-discard tasks in `data/mahjong_solo/tasks_win.jsonl`.
+
+## Registering a New Task Family
+
+To integrate a new task family into MiniBench without modifying the core runner, config validator, checkpoint engine, or CLI:
+
+1. Add dataset loader, prompting, and deterministic scoring under `src/minibench/datasets/<name>/`.
+2. Subclass `minibench.core.task.BenchmarkTask` under `src/minibench/tasks/<name>.py`, declare capability flags (`direct`, `rules`, `history`, `multimodal`, `resumable`, `frozen_selection`, `external_engine`), and decorate with `@register_task`.
+3. Import your module inside `src/minibench/tasks/__init__.py` (`_ensure_builtins_loaded`).
+4. Add one canonical task preset YAML under `config/tasks/<preset>.yaml`.
+
+Once registered, `minibench list`, `minibench run`, `minibench run-suite`, `scripts/run_tasks.sh`, all 9 agent architectures, and crash-safe checkpointing work automatically.
 
 ## Zebra Tasks
 
@@ -163,32 +174,15 @@ Environment and game tasks can add task-family tags such as:
 
 After editing tasks, run:
 
-```powershell
-$env:PYTHONPATH="src"
+```bash
+export PYTHONPATH=src
 python -m unittest discover -s tests
-python -m minibench.cli evaluate-zebra --provider deepseek
+minibench run --task zebra_direct --agent direct --provider deepseek --limit 1 --dry-run
 ```
 
-In WSL:
+Dataset build and release verification scripts live under `tools/data/`:
 
 ```bash
-cd /path/to/MiniBench
-export PYTHONPATH=src
-python3 -m unittest discover -s tests
-```
-
-Refresh the Zebra smoke set:
-
-```powershell
-python scripts/import_zebra_tasks.py --smoke-per-difficulty 1 --overwrite
-```
-
-Refresh the formal Zebra evaluation set from a downloaded `grid_mode` Parquet
-file:
-
-```powershell
-python scripts/import_zebra_tasks.py --source-parquet <grid-mode.parquet> `
-  --evaluation-per-difficulty 15 `
-  --exclude-task-file data/zebra/tasks.jsonl `
-  --seed 20260810 --overwrite
+python tools/data/build_zebra_release.py --target-total 100 --seed 20261013
+python tools/data/validate_xiangqi_data.py --workers 4 --output outputs/xiangqi-validation.json
 ```

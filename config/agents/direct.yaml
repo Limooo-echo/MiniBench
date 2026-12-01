@@ -1,0 +1,7 @@
+# Direct single-call V2 JSON contract baseline (1 LLM call).
+agent:
+  name: direct
+  prompt_version: v2
+  trace: summary
+  final_temperature: 0.0
+  max_format_repairs: 1

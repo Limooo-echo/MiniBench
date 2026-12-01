@@ -1,0 +1,16 @@
+# [R] Zebra Rule Adaptation (200 puzzles: 100 Codebook + 100 Counterfactual, Z3-certified).
+default_agent: cot
+default_provider: deepseek
+
+token_defaults:
+  provider_max_tokens: 4096
+  max_reasoning_tokens: 4096
+
+task:
+  family: zebra
+  path: data/zebra/rule_eval.jsonl
+  limit: null
+  task_ids: []
+
+evaluation:
+  show_progress: true

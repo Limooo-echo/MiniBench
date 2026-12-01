@@ -1,0 +1,3 @@
+# Raw forwarding baseline (1 LLM call, no strategy wrapper or format repair).
+agent:
+  name: passthrough

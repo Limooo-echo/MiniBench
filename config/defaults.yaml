@@ -1,0 +1,5 @@
+# Global defaults shared across all composed MiniBench experiments.
+run:
+  output_dir: runs
+  run_name: null
+  on_existing: error

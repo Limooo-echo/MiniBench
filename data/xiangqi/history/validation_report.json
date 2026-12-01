@@ -312996,12 +312996,12 @@
   },
   "excluded_datasets": [
     {
-      "path": "/mnt/c/Users/Limo/.codex/worktrees/review-xiangqi-scoring/MiniBench/data/xiangqi/mate_in_one/tasks.jsonl",
+      "path": "data/xiangqi/mate_in_one/tasks.jsonl",
       "sha256": "f4edbfb1a4eadf88e1ee4bfc0e0d6e800bd7bcf211dc022881282e86646e8f1e",
       "size_bytes": 287902
     },
     {
-      "path": "/mnt/c/Users/Limo/.codex/worktrees/review-xiangqi-scoring/MiniBench/data/xiangqi/rule_variants/tasks.jsonl",
+      "path": "data/xiangqi/rule_variants/tasks.jsonl",
       "sha256": "dd1cc29e88b0faf763968c5decd2d11d940e89cb32088ccae03fee209ac06924",
       "size_bytes": 432011
     }
@@ -607194,9 +607194,9 @@
   "pikafish": {
     "binary_sha256": "0d57d64c212e78f96cba9e5e4f140d8872f8faa42ea631a27ab6c5db08509da3",
     "binary_size_bytes": 6944256,
-    "eval_file": "/mnt/c/Users/Limo/.codex/worktrees/review-xiangqi-scoring/MiniBench/tmp/resources/pikafish/pikafish.nnue",
+    "eval_file": "tmp/resources/pikafish/pikafish.nnue",
     "eval_file_sha256": "7d13d73569a9b571ba0eb20cf1596247bc2a42738967e61afef6482b231e900e",
-    "executable": "/mnt/c/Users/Limo/.codex/worktrees/review-xiangqi-scoring/MiniBench/tmp/resources/pikafish/Pikafish-Windows-x86-64-universal.exe",
+    "executable": "tmp/resources/pikafish/Pikafish-Windows-x86-64-universal.exe",
     "options": {
       "Hash": 128,
       "Threads": 1,
@@ -607526,12 +607526,12 @@
     "candidate_order": "old-upstream-then-pools-in-order-v1",
     "excluded_datasets": [
       {
-        "path": "/mnt/c/Users/Limo/.codex/worktrees/review-xiangqi-scoring/MiniBench/data/xiangqi/mate_in_one/tasks.jsonl",
+        "path": "data/xiangqi/mate_in_one/tasks.jsonl",
         "sha256": "f4edbfb1a4eadf88e1ee4bfc0e0d6e800bd7bcf211dc022881282e86646e8f1e",
         "size_bytes": 287902
       },
       {
-        "path": "/mnt/c/Users/Limo/.codex/worktrees/review-xiangqi-scoring/MiniBench/data/xiangqi/rule_variants/tasks.jsonl",
+        "path": "data/xiangqi/rule_variants/tasks.jsonl",
         "sha256": "dd1cc29e88b0faf763968c5decd2d11d940e89cb32088ccae03fee209ac06924",
         "size_bytes": 432011
       }

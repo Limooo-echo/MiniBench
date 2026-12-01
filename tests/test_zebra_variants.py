@@ -9,7 +9,7 @@ from minibench.datasets.zebra.dataset import load_zebra_tasks
 
 
 ROOT = Path(__file__).resolve().parents[1]
-SCRIPT_PATH = ROOT / "scripts" / "derive_zebra_variants.py"
+SCRIPT_PATH = ROOT / "tools" / "data" / "derive_zebra_variants.py"
 SPEC = importlib.util.spec_from_file_location("derive_zebra_variants", SCRIPT_PATH)
 assert SPEC is not None and SPEC.loader is not None
 MODULE = importlib.util.module_from_spec(SPEC)

@@ -2,69 +2,51 @@
 
 ## Evaluation Loop
 
-All current task families follow this loop:
+All task families follow one unified, capability-driven lifecycle:
 
 ```text
-task selection
-  -> task-family prompt
-  -> agent output
-  -> JSON extraction
-  -> task-family scoring
-  -> run artifacts
+layered config (defaults + task + agent + provider + CLI overrides)
+  -> BenchmarkTask adapter (declarative capabilities: direct/rules/history/multimodal)
+  -> task loading & selection (ID filter / sampling / frozen roster / limit)
+  -> capability safety checks (vision support & message-history interface)
+  -> CheckpointRun initialization (RunLock + manifest.json + resolved_config.yaml)
+  -> AgentRuntime + OpenAICompatibleClient
+  -> task-family evaluator & exact symbolic/algorithmic oracle
+  -> atomic per-item predictions.jsonl + results.json + summary.txt
+  -> offline four-dimensional scoring (minibench score-suite)
 ```
 
-The code separates dataset loading, prompting, extraction, scoring, and run
-writing. The provider supports both single prompts and real `system/user/assistant`
-message histories, so Zebra, Xiangqi, and Mahjong can define independent
-multi-turn protocols without flattening history into one prompt.
+The architecture separates transport (`OpenAICompatibleClient`), reasoning strategy (`agents/`), declarative orchestration (`core/task.py`, `core/checkpoint.py`, `tasks/`, `experiments/runner.py`), domain rules & verifiers (`datasets/`), and offline capability scoring (`scoring/`).
 
-## Borrowed Ideas
+## Declarative Task Assembly
 
-From AgentBoard:
+Rather than branching on task names inside the runner, config validator, or CLI, every task family subclasses `minibench.core.task.BenchmarkTask`, declares its capability flags (`direct`, `rules`, `history`, `multimodal`, `resumable`, `frozen_selection`, `external_engine`), and registers itself via `@register_task`:
 
-- Keep evaluation deterministic where possible.
-- Track process information instead of only a final pass/fail result.
-- Preserve tags that can later become capability dimensions.
+- `src/minibench/core/task.py`: `BenchmarkTask` base class, `TaskCapabilities`, and default lifecycle hooks.
+- `src/minibench/core/checkpoint.py`: unified `CheckpointRun` crash-safe storage, sidecar `RunLock`, atomic writes, and source/data/config fingerprinting.
+- `src/minibench/tasks/`: concrete adapters for `zebra`, `one_stroke`, `xiangqi`, and `mahjong`, plus the `@register_task` registry.
+- `src/minibench/experiments/runner.py`: single branch-free experiment runner operating purely on `BenchmarkTask` and `CheckpointRun`.
 
-From SWE-bench:
+## Layered Configuration
 
-- Keep instances and predictions as explicit JSONL files.
-- Store every run under an isolated output directory.
-- Make the evaluator independent of the model that produced predictions.
+`config/` is factored into orthogonal layers resolved in order:
 
-## Model Adapter
+1. `config/defaults.yaml`
+2. `config/tasks/<task>.yaml` (14 canonical benchmark tracks)
+3. `config/agents/<agent>.yaml` (9 agent reasoning architectures)
+4. `config/providers/<provider>.yaml` (OpenAI-compatible transport presets + `supports_vision`)
+5. Explicit CLI overrides (`--model`, `--limit`, `--smoke`, `--eval KEY=VALUE`, `--run-name`)
 
-`factory/providers.py` provides `OpenAICompatibleClient`. It uses the chat
-completions request shape directly through the Python standard library, so the
-benchmark does not need an SDK dependency. Provider shortcuts fill in common
-defaults for DeepSeek, Qwen/DashScope, and SiliconFlow, while `generic` keeps the
-adapter open to local servers and other compatible APIs.
-
-The transport client is not an Agent. `factory/agents.py` composes it with
-`passthrough` or a reasoning architecture from `agents/`. There is no deprecated
-combined client/agent wrapper and no old-name fallback.
-
-## Task Taxonomy
-
-Task sets use normalized `prefix:value` tags documented in
-`docs/task-authoring.md`. Family, capability, source, size, and difficulty tags
-support AgentBoard-style diagnostic summaries.
+Standalone single-file configs (with optional `extends: [...]`) remain supported via `minibench run-config`.
 
 ## Code Ownership
 
-- `cli.py` composes command groups; `commands/` owns CLI arguments and handlers.
-- `evaluate.py` loads/validates a YAML configuration and starts the experiment.
-- `factory/` owns configuration validation, agent construction and HTTP transport.
-- `experiments/registry.py` is the sole task-family registry. `runner.py` selects
-  inputs and routes to the task's checkpoint orchestration; `dispatch.py` forwards
-  supported evaluation parameters. `selection.py` and `metadata.py` own the
-  shared input-selection and reproducibility helpers.
-- `datasets/` owns task data formats, prompts, generators, rules and evaluators.
-- `agents/` and `core/prompts.py` own reasoning architectures and prompt versions.
-- `scoring/` builds offline capability scores from existing observations.
-- `visualization/` displays tasks and run artifacts; it does not change scoring.
-
-Multi-step tasks already persist trajectories and intermediate results. Preserve
-their task-specific protocols rather than imposing a new environment abstraction.
-Resume checks use input/configuration/source fingerprints and reject version
-mixing. Archived data and results are not silently migrated.
+- `cli.py` & `commands/{run,scoring,tools}.py`: unified CLI surface (`list`, `run`, `run-suite`, `run-config`, `score-suite`, `tools`).
+- `evaluate.py`: high-level Python API (`run_task_preset`, `run_config`, `run_experiment`).
+- `factory/{config,agents,providers}.py`: layered config composition/validation, agent assembly, and standard-library HTTP transport.
+- `core/{task,checkpoint,agent,runtime,prompts,metrics,multimodal}.py`: shared protocols, V2 prompt registry, execution budgets, and unified crash-safe checkpointing.
+- `tasks/`: declarative task adapters (`@register_task`).
+- `datasets/`: core benchmark data formats, prompts, rules, verifiers, and renderers.
+- `scoring/`: offline read-only v2.1.0 four-dimensional scoring, bootstrap confidence intervals, and reports.
+- `tools/data/`: offline dataset builders and independent release validators.
+- `scripts/`: `run_all.sh` (full 14-track suite) and `run_tasks.sh` (customizable multi-task selection).

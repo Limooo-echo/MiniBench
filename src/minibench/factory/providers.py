@@ -25,6 +25,7 @@ class ProviderConfig:
     base_url: str
     api_key_env: str
     default_model: str | None
+    supports_vision: bool = True
 
 
 RETRYABLE_HTTP_STATUS_CODES = frozenset({408, 429})
@@ -62,28 +63,43 @@ PROVIDERS = {
         base_url="https://api.deepseek.com",
         api_key_env="DEEPSEEK_API_KEY",
         default_model="deepseek-v4-flash",
+        supports_vision=False,
     ),
     "qwen": ProviderConfig(
         base_url="https://dashscope.aliyuncs.com/compatible-mode/v1",
         api_key_env="DASHSCOPE_API_KEY",
         default_model="qwen3.8-max",
+        supports_vision=True,
     ),
     "qwen-intl": ProviderConfig(
         base_url="https://dashscope-intl.aliyuncs.com/compatible-mode/v1",
         api_key_env="DASHSCOPE_API_KEY",
         default_model="qwen3.8-max",
+        supports_vision=True,
     ),
     "qwen-us": ProviderConfig(
         base_url="https://dashscope-us.aliyuncs.com/compatible-mode/v1",
         api_key_env="DASHSCOPE_API_KEY",
         default_model="qwen3.8-max",
+        supports_vision=True,
     ),
     "siliconflow": ProviderConfig(
         base_url="https://api.siliconflow.cn/v1",
         api_key_env="SILICONFLOW_API_KEY",
         default_model=None,
+        supports_vision=True,
     ),
 }
+
+
+def provider_supports_vision(provider_config: dict[str, Any]) -> bool:
+    """Resolve whether the configured provider/model accepts image attachments."""
+    if "supports_vision" in provider_config and provider_config["supports_vision"] is not None:
+        return bool(provider_config["supports_vision"])
+    provider_name = str(provider_config.get("name", "generic"))
+    if provider_name in PROVIDERS:
+        return PROVIDERS[provider_name].supports_vision
+    return True
 
 
 class OpenAICompatibleClient:

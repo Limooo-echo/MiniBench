@@ -8,11 +8,13 @@ import tempfile
 import unittest
 
 from minibench.cli import build_parser
-from minibench.commands.xiangqi import _xiangqi_config_with_overrides
 from minibench.datasets.xiangqi.dataset import load_xiangqi_tasks, xiangqi_task_from_dict
 from minibench.datasets.xiangqi.runtime import validate_evaluation_config
 from minibench.datasets.xiangqi.schema import FAMILY_PATHS, load_records, runtime_dict
-from minibench.factory.config import load_experiment_config, validate_experiment_config
+from minibench.factory.config import (
+    compose_experiment_config,
+    validate_experiment_config,
+)
 
 
 class CurrentInterfaceTests(unittest.TestCase):
@@ -53,7 +55,7 @@ class CurrentInterfaceTests(unittest.TestCase):
             self.assertEqual(task.agent_color, record["agent_color"])
 
     def test_removed_config_fields_fail_at_config_load_boundary(self):
-        config = load_experiment_config("config/experiments/xiangqi_rule_variants.yaml")
+        config = compose_experiment_config(task="xiangqi_rules")
         for field in ("search_depth", "opponent_depth", "optimal_depth", "max_steps", "max_plies"):
             with self.subTest(field=field):
                 bad = deepcopy(config)
@@ -66,31 +68,30 @@ class CurrentInterfaceTests(unittest.TestCase):
             with self.subTest(value=value), self.assertRaises(ValueError):
                 validate_evaluation_config("xiangqi-rule-variants", {"oracle_depth": value})
 
-    def test_cli_cannot_silently_apply_another_familys_option(self):
-        parser = build_parser()
-        args = parser.parse_args(["run-task", "xiangqi-mate-in-one", "--oracle-depth", "3"])
-        with self.assertRaisesRegex(SystemExit, "not supported"):
-            _xiangqi_config_with_overrides(args, args.task_name)
-        args = parser.parse_args(["run-suite", "--tasks", "xiangqi-mate-in-one,xiangqi-rule-variants", "--oracle-depth", "3"])
-        config = _xiangqi_config_with_overrides(args, "xiangqi-mate-in-one")
-        self.assertNotIn("oracle_depth", config["evaluation"])
-        config = _xiangqi_config_with_overrides(args, "xiangqi-rule-variants")
+    def test_compose_cannot_silently_apply_another_familys_option(self):
+        with self.assertRaisesRegex(ValueError, "unsupported evaluation fields"):
+            compose_experiment_config(
+                task="xiangqi_direct",
+                eval_overrides={"oracle_depth": 3},
+            )
+        config = compose_experiment_config(
+            task="xiangqi_rules",
+            eval_overrides={"oracle_depth": 3},
+        )
         self.assertEqual(config["evaluation"]["oracle_depth"], 3)
 
-    def test_formal_and_smoke_configs_remain_loadable_and_frozen(self):
-        paths = list(Path("config/experiments").glob("xiangqi_*.yaml"))
-        paths += list(Path("config/experiments/xiangqi_smoke").glob("*.yaml"))
-        self.assertEqual(len(paths), 8)
-        for path in paths:
-            with self.subTest(path=path):
-                config = load_experiment_config(path)
-                self.assertNotIn("sampling", config["task"])
-                self.assertIn("selection", config["task"])
-                self.assertNotIn("max_plies", config["evaluation"])
+    def test_formal_and_smoke_presets_remain_loadable_and_frozen(self):
+        presets = ("xiangqi_direct", "xiangqi_rules", "xiangqi_history", "xiangqi_multimodal")
+        for preset in presets:
+            for smoke in (False, True):
+                with self.subTest(preset=preset, smoke=smoke):
+                    config = compose_experiment_config(task=preset, smoke=smoke)
+                    self.assertNotIn("sampling", config["task"])
+                    self.assertIn("selection", config["task"])
+                    self.assertNotIn("max_plies", config["evaluation"])
 
-    def test_cli_keeps_frozen_config_free_of_inactive_sampling_options(self):
-        args = build_parser().parse_args(["run-task", "xiangqi-mate-in-one", "--agent", "cot"])
-        config = _xiangqi_config_with_overrides(args, args.task_name)
+    def test_agent_override_keeps_frozen_config_free_of_inactive_sampling_options(self):
+        config = compose_experiment_config(task="xiangqi_direct", agent="cot")
         self.assertNotIn("sampling", config["task"])
         self.assertIn("selection", config["task"])
 

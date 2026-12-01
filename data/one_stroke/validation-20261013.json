@@ -2,7 +2,7 @@
   "release": "20261013",
   "seed": 20261013,
   "networkx_version": "3.4.2",
-  "atlas_path": "D:\\AAALimoWork\\CS\\Seminar\\MiniBench\\data\\one_stroke\\sources\\atlas.dat.gz",
+  "atlas_path": "data/one_stroke/sources/atlas.dat.gz",
   "atlas_sha256": "73fc416df0164923607751cb759f4ae81deb5f6550bf25be59c86de3b747e41d",
   "atlas_license": "BSD-3-Clause",
   "original_direct_preserved": 30,

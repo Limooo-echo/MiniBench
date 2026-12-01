@@ -12,7 +12,7 @@ from minibench.datasets.one_stroke.evaluation import (
     summarize_one_stroke,
 )
 from minibench.datasets.one_stroke.prompting import build_one_stroke_prompt
-from scripts.build_one_stroke_multimodal import build_multimodal_dataset
+from tools.data.build_one_stroke_multimodal import build_multimodal_dataset
 from tests.image_regression import assert_png_deterministic, assert_png_visually_equal
 
 

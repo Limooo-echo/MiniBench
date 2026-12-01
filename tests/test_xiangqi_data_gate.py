@@ -15,7 +15,7 @@ from minibench.datasets.xiangqi.schema import RULESETS, fen_to_board, sample_rec
 from minibench.datasets.xiangqi.validation import validate_pv
 from minibench.datasets.xiangqi.variants.board import VariantBoard
 from minibench.datasets.xiangqi.variants.search import score_moves
-from scripts.validate_xiangqi_data import (
+from tools.data.validate_xiangqi_data import (
     ALIASES, CCPD_REPOSITORY, CCPD_REVISION, FAMILY_DIRS, RELEASE_ID, _parse_source_pgn,
     audit_c2_sources, audit_collection, audit_frozen_samples, audit_m2_mapping, audit_record, audit_release, main,
 )
@@ -164,11 +164,11 @@ class FrozenXiangqiSampleTests(unittest.TestCase):
                 path = root / FAMILY_DIRS[family] / "tasks.jsonl"
                 path.parent.mkdir(parents=True)
                 path.write_text(json.dumps({"id": key, "fen": key, "family": family}) + "\n")
-            with patch("scripts.validate_xiangqi_data.calibrate_cchess", return_value={"valid": True}), \
-                 patch("scripts.validate_xiangqi_data.audit_collection", return_value=[]), \
-                 patch("scripts.validate_xiangqi_data.audit_sampling", return_value={"valid": True, "reasons": []}), \
-                 patch("scripts.validate_xiangqi_data._audit_payload", return_value={"valid": True}), \
-                 patch("scripts.validate_xiangqi_data.audit_m2_mapping", return_value=[]),                  patch("scripts.validate_xiangqi_data.audit_c2_sources", return_value={"valid": True, "reasons": [], "inputs": {}}):
+            with patch("tools.data.validate_xiangqi_data.calibrate_cchess", return_value={"valid": True}), \
+                 patch("tools.data.validate_xiangqi_data.audit_collection", return_value=[]), \
+                 patch("tools.data.validate_xiangqi_data.audit_sampling", return_value={"valid": True, "reasons": []}), \
+                 patch("tools.data.validate_xiangqi_data._audit_payload", return_value={"valid": True}), \
+                 patch("tools.data.validate_xiangqi_data.audit_m2_mapping", return_value=[]),                  patch("tools.data.validate_xiangqi_data.audit_c2_sources", return_value={"valid": True, "reasons": [], "inputs": {}}):
                 report = audit_release(root)
             self.assertTrue(report["valid"], report)
             self.assertFalse(report["full"])
@@ -199,7 +199,7 @@ class XiangqiSourceGateTests(unittest.TestCase):
             record, positions = c2_source_fixture(root)
             other = deepcopy(record)
             other["id"] += "-paired"
-            with patch("scripts.validate_xiangqi_data._parse_source_pgn", wraps=_parse_source_pgn) as parser:
+            with patch("tools.data.validate_xiangqi_data._parse_source_pgn", wraps=_parse_source_pgn) as parser:
                 report = audit_c2_sources([record, other], root)
             self.assertTrue(report["valid"], report)
             self.assertEqual(parser.call_count, 1)
@@ -217,13 +217,13 @@ class XiangqiSourceGateTests(unittest.TestCase):
             record, positions = c2_source_fixture(root)
             corrupted = deepcopy(positions)
             corrupted[0]["played_move_uci"] = "a0a9"
-            with patch("scripts.validate_xiangqi_data._parse_source_pgn", return_value=(corrupted, "*")):
+            with patch("tools.data.validate_xiangqi_data._parse_source_pgn", return_value=(corrupted, "*")):
                 report = audit_c2_sources([record], root)
             self.assertFalse(report["valid"])
             self.assertIn("ply_0:source_move_illegal", report["records"][0]["reasons"])
             corrupted = deepcopy(positions)
             corrupted[1]["fen"] = positions[0]["fen"].replace(" w ", " b ")
-            with patch("scripts.validate_xiangqi_data._parse_source_pgn", return_value=(corrupted, "*")):
+            with patch("tools.data.validate_xiangqi_data._parse_source_pgn", return_value=(corrupted, "*")):
                 report = audit_c2_sources([record], root)
             self.assertFalse(report["valid"])
             self.assertIn("ply_1:parsed_transition_disagrees_with_independent_move", report["records"][0]["reasons"])

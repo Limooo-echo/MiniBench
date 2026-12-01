@@ -1,0 +1,9 @@
+# Chain-of-Thought: explicit reasoning stage followed by JSON finalizer (2 LLM calls).
+agent:
+  name: cot
+  prompt_version: v2
+  trace: summary
+  reasoning_temperature: 0.0
+  final_temperature: 0.0
+  max_reasoning_tokens: 2048
+  max_format_repairs: 1

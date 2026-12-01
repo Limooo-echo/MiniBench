@@ -1,0 +1,21 @@
+# [H] One-Stroke History & State Tracking (100 graphs x 2 memory protocols = 200 instances).
+default_agent: direct
+default_provider: deepseek
+
+token_defaults:
+  provider_max_tokens: 1024
+
+task:
+  family: one_stroke
+  path: data/one_stroke/history.jsonl
+  limit: null
+  task_ids: []
+
+evaluation:
+  memory_modes:
+    - incremental_state
+    - step_history_only
+  state_max_tokens: 512
+  ack_max_tokens: 32
+  final_max_tokens: 1024
+  show_progress: true

@@ -1,0 +1,10 @@
+# Self-Consistency: N sampled CoT paths + programmatic canonical JSON majority vote.
+agent:
+  name: self-consistency
+  prompt_version: v2
+  trace: summary
+  samples: 5
+  reasoning_temperature: 0.7
+  final_temperature: 0.0
+  max_reasoning_tokens: 1024
+  max_format_repairs: 1

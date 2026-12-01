@@ -39,16 +39,16 @@ from minibench.datasets.xiangqi.schema import (
 from minibench.datasets.xiangqi.text_encoding import board_state_text
 from minibench.datasets.xiangqi.variants.board import VariantBoard
 from minibench.datasets.xiangqi.variants.rules import Rule
-from minibench.factory.config import load_experiment_config
+from minibench.factory.config import compose_experiment_config
 from minibench.experiments.registry import get_task_family_spec
 from minibench.experiments.runner import run_family_experiment
 
 
-CONFIG_PATHS = {
-    "xiangqi-mate-in-one": Path("config/experiments/xiangqi_mate_in_one.yaml"),
-    "xiangqi-rule-variants": Path("config/experiments/xiangqi_rule_variants.yaml"),
-    "xiangqi-history": Path("config/experiments/xiangqi_history.yaml"),
-    "xiangqi-multimodal": Path("config/experiments/xiangqi_multimodal.yaml"),
+TASK_PRESETS = {
+    "xiangqi-mate-in-one": "xiangqi_direct",
+    "xiangqi-rule-variants": "xiangqi_rules",
+    "xiangqi-history": "xiangqi_history",
+    "xiangqi-multimodal": "xiangqi_multimodal",
 }
 
 
@@ -273,8 +273,8 @@ class XiangqiV2DataTests(unittest.TestCase):
         ))
 
     def test_direct_prompt_v2_configs_are_neutral_and_reproducible(self):
-        for family, config_path in CONFIG_PATHS.items():
-            config = load_experiment_config(config_path)
+        for family, preset in TASK_PRESETS.items():
+            config = compose_experiment_config(task=preset)
             self.assertEqual(config["task"]["prompt_version"], "xiangqi-reasoning-v2")
             self.assertNotIn("sampling", config["task"])
             selection = config["task"]["selection"]
@@ -286,9 +286,11 @@ class XiangqiV2DataTests(unittest.TestCase):
                 self.assertIn("oracle_depth", config["evaluation"])
             if family == "xiangqi-multimodal":
                 self.assertTrue(config["evaluation"]["verify_with_pikafish"])
+                self.assertEqual(config["provider"]["name"], "qwen")
+                self.assertFalse(config["provider"]["extra_body"]["enable_thinking"])
+            else:
+                self.assertEqual(config["provider"]["name"], "deepseek")
             self.assertEqual(config["agent"]["name"], "direct")
-            self.assertEqual(config["provider"]["name"], "qwen")
-            self.assertFalse(config["provider"]["extra_body"]["enable_thinking"])
 
     def test_four_yaml_configs_load_through_factory_without_network(self):
         with tempfile.TemporaryDirectory() as directory:
@@ -296,7 +298,7 @@ class XiangqiV2DataTests(unittest.TestCase):
             predictions = root / "predictions.jsonl"
             predictions.write_text("", encoding="utf-8")
             for family in XIANGQI_FAMILIES:
-                config = load_experiment_config(CONFIG_PATHS[family])
+                config = compose_experiment_config(task=TASK_PRESETS[family])
                 config["task"].pop("selection", None)
                 config["task"]["sampling"] = {
                     "enabled": True, "count": 1, "seed": 42,
@@ -304,29 +306,19 @@ class XiangqiV2DataTests(unittest.TestCase):
                 }
                 config["agent"]["predictions"] = str(predictions)
                 config["run"].update(output_dir=str(root), run_name=family)
-                original_spec = get_task_family_spec(family)
+                adapter = get_task_family_spec(family)
 
-                def writer(results, output_dir, run_name, *, write_predictions=True, _root=root):
-                    run_dir = _root / str(run_name)
-                    run_dir.mkdir(parents=True, exist_ok=True)
-                    for name, content in (
-                        ("predictions.jsonl", ""),
-                        ("results.json", "{}\n"),
-                        ("summary.txt", "smoke\n"),
-                    ):
-                        if name != "predictions.jsonl" or write_predictions:
-                            (run_dir / name).write_text(content, encoding="utf-8")
-                    return run_dir
+                def fake_evaluate(tasks, agent, eval_cfg, *, skip_keys=None, on_work_item_start=None, on_result=None, _adapter=adapter):
+                    keys = _adapter.plan_work_items(tasks, eval_cfg)
+                    for task_id, mode in keys:
+                        if on_result is not None:
+                            on_result({"task_id": task_id, "id": task_id, "input_mode": mode, "history_mode": mode, "status": "ok"})
+                    return []
 
-                smoke_spec = replace(
-                    original_spec,
-                    summarize=lambda results: {"total": 1},
-                    write_run=writer,
-                )
-                with patch(
-                    "minibench.experiments.runner.get_task_family_spec",
-                    return_value=smoke_spec,
-                ), patch("minibench.experiments.xiangqi._evaluate", return_value=[]):
+                with patch.object(adapter, "evaluate", side_effect=fake_evaluate), \
+                     patch.object(adapter, "summarize", return_value={"total": 1}), \
+                     patch.object(adapter, "format_summary_text", return_value="smoke\n"), \
+                     patch("minibench.experiments.runner.get_task", return_value=adapter):
                     run_dir, summary = run_family_experiment(config)
                 self.assertEqual(summary["total"], 1)
                 self.assertTrue((run_dir / "resolved_config.yaml").is_file())

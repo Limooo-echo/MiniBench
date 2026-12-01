@@ -6,22 +6,26 @@ import unittest
 import yaml
 
 from minibench.evaluate import run_config
-from minibench.factory.config import load_experiment_config, validate_experiment_config
+from minibench.factory.config import (
+    compose_experiment_config,
+    list_config_presets,
+    load_experiment_config,
+    validate_experiment_config,
+)
 from minibench.experiments.registry import get_task_family_spec
 
 
 class EvaluateConfigTests(unittest.TestCase):
     def test_visual_configs_use_qwen_3_8_max(self):
-        visual_configs = (
-            "mahjong_multimodal.yaml",
-            "one_stroke_multimodal.yaml",
-            "one_stroke_multimodal_ablation.yaml",
-            "xiangqi_multimodal.yaml",
+        visual_presets = (
+            "mahjong_multimodal",
+            "one_stroke_multimodal",
+            "xiangqi_multimodal",
         )
 
-        for filename in visual_configs:
-            with self.subTest(filename=filename):
-                config = load_experiment_config(Path("config/experiments") / filename)
+        for preset in visual_presets:
+            with self.subTest(preset=preset):
+                config = compose_experiment_config(task=preset)
                 self.assertEqual(config["provider"]["name"], "qwen")
                 self.assertEqual(config["provider"]["model"], "qwen3.8-max")
                 self.assertEqual(
@@ -236,102 +240,17 @@ class EvaluateConfigTests(unittest.TestCase):
             {"text", "image"},
         )
 
-    def test_cli_accepts_multimodal_all_modes(self):
-        from minibench.cli import build_parser
-
-        one_stroke = build_parser().parse_args(
-            ["evaluate-one-stroke", "--input-mode", "all"]
-        )
-        mahjong = build_parser().parse_args(["evaluate-mahjong", "--input-mode", "all"])
-        self.assertEqual(one_stroke.input_mode, "all")
-        self.assertEqual(mahjong.input_mode, "all")
-
-    def test_cli_one_stroke_defaults_to_canonical_direct(self):
-        from minibench.cli import build_parser
-
-        args = build_parser().parse_args(["evaluate-one-stroke"])
-
+    def test_one_stroke_presets_are_canonical_and_retry_safe(self):
+        one_stroke_presets = [
+            name for name in list_config_presets("tasks") if name.startswith("one_stroke_")
+        ]
         self.assertEqual(
-            args.one_stroke_tasks,
-            Path("data/one_stroke/direct.jsonl"),
+            one_stroke_presets,
+            ["one_stroke_direct", "one_stroke_history", "one_stroke_multimodal"],
         )
-        self.assertEqual(args.max_tokens, 1024)
-
-    def test_one_stroke_passthrough_rejects_reasoning_only_fields(self):
-        field_values = {
-            "samples": 3,
-            "reasoning_temperature": 0.7,
-            "final_temperature": 0.0,
-            "max_reasoning_tokens": 512,
-        }
-        for field, value in field_values.items():
-            with self.subTest(field=field):
-                with self.assertRaisesRegex(
-                    ValueError,
-                    rf"agent\.{field}.*would be ignored",
-                ):
-                    validate_experiment_config(
-                        {
-                            "task": {"family": "one_stroke"},
-                            "agent": {
-                                "name": "passthrough",
-                                field: value,
-                            },
-                            "provider": {"name": "generic"},
-                            "run": {"output_dir": "runs"},
-                        }
-                    )
-
-    def test_samples_are_supported_only_by_sc_and_best_of_n(self):
-        for agent_name in ("self-consistency", "best-of-n"):
-            with self.subTest(agent_name=agent_name):
-                config = validate_experiment_config(
-                    {
-                        "task": {"family": "zebra"},
-                        "agent": {
-                            "name": agent_name,
-                            "samples": 3,
-                            "reasoning_temperature": 0.7,
-                            "final_temperature": 0.0,
-                            "max_reasoning_tokens": 512,
-                        },
-                        "provider": {"name": "generic"},
-                        "run": {"output_dir": "runs"},
-                    }
-                )
-                self.assertEqual(config["agent"]["samples"], 3)
-
-        for agent_name in ("passthrough", "cot"):
-            with self.subTest(agent_name=agent_name):
-                with self.assertRaisesRegex(
-                    ValueError,
-                    r"agent\.samples.*would be ignored",
-                ):
-                    validate_experiment_config(
-                        {
-                            "task": {"family": "zebra"},
-                            "agent": {
-                                "name": agent_name,
-                                "samples": 3,
-                            },
-                            "provider": {"name": "generic"},
-                            "run": {"output_dir": "runs"},
-                        }
-                    )
-
-    def test_one_stroke_configs_are_canonical_and_retry_safe(self):
-        unsupported_fields = {
-            "samples",
-            "reasoning_temperature",
-            "final_temperature",
-            "max_reasoning_tokens",
-        }
-        paths = sorted(Path("config/experiments").glob("one_stroke*.yaml"))
-        self.assertTrue(paths)
-        for path in paths:
-            with self.subTest(path=path):
-                config = load_experiment_config(path)
-                self.assertTrue(unsupported_fields.isdisjoint(config["agent"]))
+        for preset in one_stroke_presets:
+            with self.subTest(preset=preset):
+                config = compose_experiment_config(task=preset)
                 self.assertEqual(config["provider"]["max_retries"], 3)
                 self.assertEqual(
                     config["provider"]["retry_initial_backoff_seconds"],
@@ -342,14 +261,13 @@ class EvaluateConfigTests(unittest.TestCase):
                     30.0,
                 )
 
-        canonical = load_experiment_config("config/experiments/one_stroke_direct.yaml")
-        self.assertFalse(Path("config/experiments/one_stroke.yaml").exists())
+        canonical = compose_experiment_config(task="one_stroke_direct")
         self.assertEqual(canonical["provider"]["max_tokens"], 1024)
-        self.assertEqual(canonical["run"]["run_name"], "one-stroke-direct-100-20261013")
         self.assertEqual(canonical["run"]["on_existing"], "error")
 
-        theorem = load_experiment_config(
-            "config/experiments/one_stroke_euler_theorem.yaml"
+        theorem = compose_experiment_config(
+            task="one_stroke_direct",
+            eval_overrides={"prompt_variant": "euler_theorem"},
         )
         self.assertEqual(theorem["task"], canonical["task"])
         self.assertEqual(theorem["agent"], canonical["agent"])
@@ -438,14 +356,9 @@ class EvaluateConfigTests(unittest.TestCase):
                     validate_experiment_config({**base, "provider": provider})
 
     def test_zebra_history_config_uses_structured_paired_modes(self):
-        config = load_experiment_config("config/experiments/zebra_history.yaml")
+        config = compose_experiment_config(task="zebra_history")
 
         self.assertEqual(config["provider"]["name"], "deepseek")
-        self.assertEqual(config["provider"]["max_retries"], 0)
-        self.assertEqual(
-            config["run"]["run_name"],
-            "zebra-history-structured-pro-100-20261027",
-        )
         self.assertEqual(config["run"]["on_existing"], "error")
         self.assertEqual(
             config["evaluation"]["memory_modes"],
@@ -453,73 +366,6 @@ class EvaluateConfigTests(unittest.TestCase):
         )
         self.assertEqual(config["evaluation"]["state_max_tokens"], 2048)
         self.assertEqual(config["evaluation"]["state_validation_timeout_ms"], 10000)
-
-    def test_zebra_history_thinking_configs_isolate_thinking_treatment(self):
-        on = load_experiment_config(
-            "config/experiments/zebra_history_thinking_on.yaml"
-        )
-        off = load_experiment_config(
-            "config/experiments/zebra_history_thinking_off.yaml"
-        )
-
-        self.assertEqual(on["task"], off["task"])
-        self.assertEqual(on["task"]["path"], "data/zebra/history_eval.jsonl")
-        self.assertIsNone(on["task"]["limit"])
-        self.assertEqual(on["task"]["task_ids"], [])
-        self.assertEqual(on["agent"], off["agent"])
-        self.assertEqual(on["agent"], {
-            "name": "direct", "prompt_version": "v2", "max_format_repairs": 0,
-            "final_temperature": 0.0, "trace": "full",
-        })
-        self.assertEqual(on["evaluation"], off["evaluation"])
-        self.assertEqual(
-            on["evaluation"]["memory_modes"],
-            ["deferred_reasoning", "incremental_state", "incremental_state_pro"],
-        )
-        for field, expected in (
-            ("state_max_tokens", 2048),
-            ("ack_max_tokens", 32),
-            ("final_max_tokens", 4096),
-            ("state_validation_timeout_ms", 10000),
-        ):
-            with self.subTest(field=field):
-                self.assertEqual(on["evaluation"][field], expected)
-
-        on_provider = dict(on["provider"])
-        off_provider = dict(off["provider"])
-        on_thinking = on_provider.pop("extra_body")
-        off_thinking = off_provider.pop("extra_body")
-        self.assertEqual(on_provider, off_provider)
-        self.assertEqual(on_provider["name"], "qwen")
-        self.assertEqual(on_provider["model"], "qwen3.8-flash")
-        self.assertEqual(
-            on_provider["base_url"],
-            "https://dashscope.aliyuncs.com/compatible-mode/v1",
-        )
-        self.assertEqual(on_provider["temperature"], 0.0)
-        self.assertEqual(on_provider["max_retries"], 0)
-        self.assertEqual(
-            on_thinking,
-            {
-                "enable_thinking": True,
-                "thinking_budget": 7168,
-                "preserve_thinking": False,
-                "stream": False,
-            },
-        )
-        self.assertEqual(
-            off_thinking,
-            {
-                "enable_thinking": False,
-                "preserve_thinking": False,
-                "stream": False,
-            },
-        )
-        on_run = dict(on["run"])
-        off_run = dict(off["run"])
-        self.assertNotEqual(on_run.pop("run_name"), off_run.pop("run_name"))
-        self.assertEqual(on_run, off_run)
-        self.assertEqual(on_run["on_existing"], "error")
 
     def test_missing_section_reports_clear_error(self):
         with self.assertRaisesRegex(ValueError, "missing required section: provider"):
@@ -534,7 +380,7 @@ class EvaluateConfigTests(unittest.TestCase):
     def test_task_family_specs_are_available(self):
         self.assertEqual(
             get_task_family_spec("zebra").default_path,
-            Path("data/zebra/tasks.jsonl"),
+            Path("data/zebra/eval.jsonl"),
         )
 
 

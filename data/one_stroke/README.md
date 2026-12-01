@@ -56,9 +56,9 @@ histories with different events remain, except the exact retired duplicate.
 
 Regenerate the formal files and images with:
 
-```powershell
-python scripts/build_one_stroke_direct_history.py --total 100 --seed 20261013
-python scripts/build_one_stroke_multimodal.py --overwrite
+```bash
+python tools/data/build_one_stroke_direct_history.py --total 100 --seed 20261013
+python tools/data/build_one_stroke_multimodal.py --overwrite
 ```
 
 The builder cross-checks the production loader with NetworkX MultiGraph Euler

@@ -4,8 +4,17 @@ import tempfile
 import unittest
 from unittest.mock import patch
 
-from minibench.commands.mahjong import _limit_mahjong_rule_sources
 from minibench.cli import build_parser
+from minibench.tasks.mahjong import (
+    MahjongRuleVariantsTask,
+    _select_mahjong_rule_configuration,
+)
+
+
+def _limit_mahjong_rule_sources(tasks, limit):
+    if limit is None:
+        return tasks
+    return MahjongRuleVariantsTask().apply_limit(tasks, limit)
 from minibench.datasets.mahjong_rule_variants.dataset import (
     MahjongRuleVariantTask,
     load_mahjong_rule_variant_tasks,
@@ -39,7 +48,6 @@ from minibench.datasets.mahjong_solo.prompting import (
     MAHJONG_SOLO_SYSTEM_PROMPT,
     build_mahjong_solo_prompt,
 )
-from minibench.experiments.selection import _select_mahjong_rule_configuration
 from minibench.experiments.registry import get_task_family_spec
 
 
@@ -710,9 +718,11 @@ class MahjongRuleVariantTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmpdir:
             args = build_parser().parse_args(
                 [
-                    "evaluate-mahjong-rules",
-                    "--rule-channel",
-                    RED_DRAGON_WILDCARD,
+                    "run",
+                    "--task",
+                    "mahjong_rules",
+                    "--eval",
+                    f"rule_channels={RED_DRAGON_WILDCARD}",
                     "--agent",
                     "direct",
                     "--output-dir",
@@ -726,18 +736,18 @@ class MahjongRuleVariantTests(unittest.TestCase):
                 "load_mahjong_rule_variant_tasks",
                 return_value=tasks,
             ), patch(
-                "minibench.commands.mahjong._make_cli_agent",
+                "minibench.experiments.runner.make_agent_from_config",
                 return_value=FailOnSecondCallAgent(),
             ):
                 with self.assertRaisesRegex(SystemExit, "partial results saved"):
                     args.func(args)
 
             run_dir = Path(tmpdir) / "mahjong-rules-timeout-test"
-            stored_results = (run_dir / "results.jsonl").read_text(
+            stored_results = (run_dir / "predictions.jsonl").read_text(
                 encoding="utf-8"
             ).splitlines()
             summary = json.loads(
-                (run_dir / "summary.txt").read_text(encoding="utf-8")
+                (run_dir / "results.json").read_text(encoding="utf-8")
             )
 
         self.assertEqual(len(stored_results), 1)
@@ -806,39 +816,30 @@ class MahjongRuleVariantTests(unittest.TestCase):
     def test_cli_and_factory_use_base_solo_dataset(self):
         args = build_parser().parse_args(
             [
-                "evaluate-mahjong-rules",
+                "run",
+                "--task",
+                "mahjong_rules",
                 "--agent",
                 "cot",
-                "--rule-channel",
-                RED_DRAGON_WILDCARD,
-                "--observation-mode",
-                "history-only",
+                "--eval",
+                f"rule_channel={RED_DRAGON_WILDCARD}",
+                "--eval",
+                "observation_mode=history-only",
             ]
         )
         spec = get_task_family_spec("mahjong_rule_variants")
 
         self.assertEqual(args.agent, "cot")
-        self.assertEqual(args.rule_channel, RED_DRAGON_WILDCARD)
-        self.assertEqual(args.observation_mode, "history-only")
+        self.assertEqual(
+            args.eval_overrides,
+            [f"rule_channel={RED_DRAGON_WILDCARD}", "observation_mode=history-only"],
+        )
         self.assertEqual(spec.default_path, Path("data/mahjong_solo/tasks_win.jsonl"))
 
     def test_cli_accepts_repeated_rules_as_one_combined_channel(self):
-        args = build_parser().parse_args(
-            [
-                "evaluate-mahjong-rules",
-                "--rule",
-                RED_DRAGON_WILDCARD,
-                "--rule",
-                CYCLIC_ONE_TILE_SUBSTITUTION,
-            ]
-        )
-
+        rules = [RED_DRAGON_WILDCARD, CYCLIC_ONE_TILE_SUBSTITUTION]
         self.assertEqual(
-            args.rules,
-            [RED_DRAGON_WILDCARD, CYCLIC_ONE_TILE_SUBSTITUTION],
-        )
-        self.assertEqual(
-            channel_for_rules(tuple(args.rules)),
+            channel_for_rules(tuple(rules)),
             f"{RED_DRAGON_WILDCARD}+{CYCLIC_ONE_TILE_SUBSTITUTION}",
         )
 

@@ -1,0 +1,24 @@
+# [H] Xiangqi History H2 (30 frozen formal endgames, paired full-state & move-history-only vs Pikafish).
+default_agent: direct
+default_provider: deepseek
+
+token_defaults:
+  agent_max_tokens: 512
+
+task:
+  prompt_version: xiangqi-reasoning-v2
+  family: xiangqi-history
+  path: data/xiangqi/history/tasks.jsonl
+  selection:
+    path: data/xiangqi/evaluation_samples/formal/h2.jsonl
+    sha256: 0c3a3376b2a7a1d4e50dd5304f63692ea2374bf0fae76c8a8663dc4af3a7a981
+  smoke_selection:
+    path: data/xiangqi/evaluation_samples/smoke/h2.jsonl
+    sha256: 98a023e8a664f9659f154194bfd09729f82914160977423b12d803d2d286e6e4
+
+evaluation:
+  history_mode: paired
+  pikafish_depth: 16
+  pikafish_timeout: 60.0
+  pikafish_binary_sha256: 0d57d64c212e78f96cba9e5e4f140d8872f8faa42ea631a27ab6c5db08509da3
+  pikafish_nnue_sha256: 7d13d73569a9b571ba0eb20cf1596247bc2a42738967e61afef6482b231e900e

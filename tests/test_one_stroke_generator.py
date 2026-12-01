@@ -7,7 +7,7 @@ from minibench.datasets.one_stroke.dataset import (
     one_stroke_task_from_dict,
 )
 from minibench.datasets.one_stroke.evaluation import validate_one_stroke_path
-from scripts.generate_one_stroke_tasks import generate_records
+from tools.data.generate_one_stroke_tasks import generate_records
 
 
 def category(record):

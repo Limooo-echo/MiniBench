@@ -131,28 +131,28 @@ registered with their actual model profile and reused consistently.
 From the repository root, with the Xiangqi generation dependencies installed:
 
 ```bash
-python scripts/annotate_xiangqi_d3.py --in-place
-python scripts/build_xiangqi_m2_from_d3.py --d3 data/xiangqi/mate_in_one/tasks.jsonl --output data/xiangqi/multimodal/tasks.jsonl
-python scripts/build_xiangqi_c2.py --candidates data/xiangqi/rule_variants/candidates.json --output data/xiangqi/rule_variants/tasks.jsonl
-python scripts/freeze_xiangqi_evaluation.py
+python tools/data/annotate_xiangqi_d3.py --in-place
+python tools/data/build_xiangqi_m2_from_d3.py --d3 data/xiangqi/mate_in_one/tasks.jsonl --output data/xiangqi/multimodal/tasks.jsonl
+python tools/data/build_xiangqi_c2.py --candidates data/xiangqi/rule_variants/candidates.json --output data/xiangqi/rule_variants/tasks.jsonl
+python tools/data/freeze_xiangqi_evaluation.py
 mkdir -p output/xiangqi-checks
-python scripts/validate_xiangqi_data.py --workers 4 --output output/xiangqi-checks/independent-validation.json
-python scripts/audit_xiangqi_release.py --technical --validation-report output/xiangqi-checks/independent-validation.json --output output/xiangqi-checks/release-audit.json
+python tools/data/validate_xiangqi_data.py --workers 4 --output output/xiangqi-checks/independent-validation.json
+python tools/data/audit_xiangqi_release.py --technical --validation-report output/xiangqi-checks/independent-validation.json --output output/xiangqi-checks/release-audit.json
 python -m unittest discover -s tests
-python scripts/accept_xiangqi_protocol.py --output-dir output/acceptance/new-check --pikafish-path "$PIKAFISH_PATH"
-python scripts/run_xiangqi_smoke.py --prepare-only
+python tools/data/accept_xiangqi_protocol.py --output-dir output/acceptance/new-check --pikafish-path "$PIKAFISH_PATH"
+minibench run --task xiangqi_direct --smoke --dry-run
 ```
 
 The acceptance script uses deterministic/scripted agents and a real local engine;
-it makes no language-model request. `--prepare-only` likewise makes no paid call.
-To run a real model later, use the prepared configs and a new run directory. No
+it makes no language-model request. `--dry-run` likewise makes no paid call.
+To run a real model later, omit `--dry-run` and choose a provider/agent preset. No
 real model ranking is required to accept this repair.
 
 To rebuild C2 candidates from the fixed downloaded CCPD source:
 
 ```bash
-python scripts/extract_ccpd_positions.py --source "$CCPD_ROOT" --output tmp/c2-positions.jsonl --tail-plies 1000 --max-games 2000
-python scripts/generate_xiangqi_c2_candidates.py --positions tmp/c2-positions.jsonl --source "$CCPD_ROOT" --output tmp/c2-candidates.json --report tmp/c2-generation.json --seed 20260831 --workers 6 --max-pieces 18
+python tools/data/extract_ccpd_positions.py --source "$CCPD_ROOT" --output tmp/c2-positions.jsonl --tail-plies 1000 --max-games 2000
+python tools/data/generate_xiangqi_c2_candidates.py --positions tmp/c2-positions.jsonl --source "$CCPD_ROOT" --output tmp/c2-candidates.json --report tmp/c2-generation.json --seed 20260831 --workers 6 --max-pieces 18
 ```
 
 The 48 source PGNs used by C2 are archived byte-for-byte under
@@ -163,9 +163,9 @@ Rebuild H2 after D3 and C2, from the same fixed CCPD revision (wait for each
 extraction to finish). A matching checkpoint can reuse completed engine certificates:
 
 ```bash
-python scripts/extract_ccpd_positions.py --source "$CCPD_ROOT" --output tmp/ccpd-h2-focused.jsonl --include-subdir Dataset/殺局_殺法_練習題 --include-subdir Dataset/殘局 --tail-plies 32
-python scripts/extract_ccpd_positions.py --source "$CCPD_ROOT" --output tmp/ccpd-h2-fullgame.jsonl --include-subdir Dataset/全盤戰術 --include-subdir Dataset/中局 --tail-plies 48
-python scripts/build_xiangqi_h2.py --existing data/xiangqi/history/tasks.jsonl --pool tmp/ccpd-h2-focused.jsonl --pool tmp/ccpd-h2-fullgame.jsonl --source-root "$CCPD_ROOT" --output data/xiangqi/history/tasks.jsonl --report data/xiangqi/history/validation_report.json --checkpoint tmp/h2-validation.checkpoint.jsonl --workers 8 --seed 20260919 --depth-a 16 --depth-b 20 --timeout 120 --pikafish "$PIKAFISH_PATH"
+python tools/data/extract_ccpd_positions.py --source "$CCPD_ROOT" --output tmp/ccpd-h2-focused.jsonl --include-subdir Dataset/殺局_殺法_練習題 --include-subdir Dataset/殘局 --tail-plies 32
+python tools/data/extract_ccpd_positions.py --source "$CCPD_ROOT" --output tmp/ccpd-h2-fullgame.jsonl --include-subdir Dataset/全盤戰術 --include-subdir Dataset/中局 --tail-plies 48
+python tools/data/build_xiangqi_h2.py --existing data/xiangqi/history/tasks.jsonl --pool tmp/ccpd-h2-focused.jsonl --pool tmp/ccpd-h2-fullgame.jsonl --source-root "$CCPD_ROOT" --output data/xiangqi/history/tasks.jsonl --report data/xiangqi/history/validation_report.json --checkpoint tmp/h2-validation.checkpoint.jsonl --workers 8 --seed 20260919 --depth-a 16 --depth-b 20 --timeout 120 --pikafish "$PIKAFISH_PATH"
 ```
 
 H2 excludes current D3/C2 FENs by default, records the excluded dataset hashes,
@@ -176,7 +176,7 @@ FEN overlap; only the planned D3/M2 pairing is allowed.
 The generator checkpoints atomically. Resume requires matching input/config/code
 hashes; code changes require explicit `--revalidate-resume`. H2's exact generation
 configuration, pools, rejected old IDs and both engine routes are in its validation
-report; `python scripts/build_xiangqi_h2.py --help` documents rebuilding with a new
+report; `python tools/data/build_xiangqi_h2.py --help` documents rebuilding with a new
 checkpoint. The original 2026-08-31 files are preserved under `data/xiangqi/legacy/`.
 Archived files and repair manifests are historical evidence, not runtime inputs.
 Old migration and repair-ledger generators have been removed. Changed boards or

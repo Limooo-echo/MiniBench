@@ -6,7 +6,7 @@ from pathlib import Path
 import tempfile
 import unittest
 
-from scripts.build_one_stroke_direct_history import (
+from tools.data.build_one_stroke_direct_history import (
     build_direct_records, build_history_records, graph_for_record,
     graphs_isomorphic, legacy_direct_records, legacy_history_records,
     validate_record, visual_issues, copy_frozen_legacy, _write_jsonl,

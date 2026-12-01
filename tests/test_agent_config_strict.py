@@ -2,7 +2,8 @@ from pathlib import Path
 import unittest
 
 from minibench.factory.config import (
-    load_experiment_config,
+    compose_experiment_config,
+    list_config_presets,
     validate_experiment_config,
 )
 
@@ -17,15 +18,13 @@ def experiment(agent):
 
 
 class StrictAgentConfigTests(unittest.TestCase):
-    def test_all_unified_experiment_yamls_validate(self):
-        # The paired runner owns a separate schema, checked by test_project_layout.
-        paths = sorted(path for path in Path("config/experiments").glob("*.yaml")
-                       if path.name != "zebra_paired_qwen38.yaml")
-        self.assertTrue(paths)
+    def test_all_unified_task_presets_validate(self):
+        presets = list_config_presets("tasks")
+        self.assertTrue(presets)
 
-        for path in paths:
-            with self.subTest(path=path):
-                config = load_experiment_config(path)
+        for preset in presets:
+            with self.subTest(preset=preset):
+                config = compose_experiment_config(task=preset)
                 self.assertIn("name", config["agent"])
 
     def test_each_architecture_accepts_its_documented_fields(self):

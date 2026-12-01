@@ -3,7 +3,7 @@ from pathlib import Path
 import unittest
 
 
-SCRIPT_PATH = Path(__file__).resolve().parents[1] / "scripts" / "import_zebra_tasks.py"
+SCRIPT_PATH = Path(__file__).resolve().parents[1] / "tools" / "data" / "import_zebra_tasks.py"
 SPEC = importlib.util.spec_from_file_location("import_zebra_tasks", SCRIPT_PATH)
 assert SPEC is not None and SPEC.loader is not None
 MODULE = importlib.util.module_from_spec(SPEC)

@@ -3,7 +3,11 @@ import unittest
 from dataclasses import asdict, replace
 from pathlib import Path
 
-from minibench.core.one_stroke_checkpoint import one_stroke_result_from_dict
+from minibench.tasks.one_stroke import OneStrokeTaskAdapter
+
+
+def one_stroke_result_from_dict(raw):
+    return OneStrokeTaskAdapter().deserialize_result(raw, tasks_by_id={}, evaluation_config={})
 from minibench.datasets.one_stroke.dataset import (
     OneStrokeHistoryEvent,
     one_stroke_task_from_dict,

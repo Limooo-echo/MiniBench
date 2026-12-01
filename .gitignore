@@ -1,24 +1,57 @@
-.venv/
-.venv-wsl/
-__pycache__/
-*.py[cod]
-.pytest_cache/
-.mypy_cache/
-.ruff_cache/
-.vscode/
-*.egg-info/
-dist/
-build/
+# =============================================================================
+# Secrets, API keys, credentials & local provider overrides
+# =============================================================================
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+*.crt
+*.secret
+secrets.*
+*secret*.yaml
+*secret*.yml
+*secret*.json
+*credential*
+auth.json
+.netrc
+id_rsa*
+id_ed25519*
+config/**/*.local.yaml
+config/**/*.local.yml
+
+# =============================================================================
+# AI coding assistants & local worktrees
+# =============================================================================
+.agents/
+.antigravity/
+.claude/
+.codex/
+.codex-worktrees/
+.cursor/
+.gemini/
+.windsurf/
+
+# =============================================================================
+# Local experiment outputs, checkpoints, locks & logs
+# =============================================================================
 runs/
 vis_outputs/
 output/
 outputs/
-# Local experiment records, reports and worktree snapshots must stay off GitHub.
 reports/
 results/
 logs/
-.codex-worktrees/
-# Also cover standard run artifacts when a custom output directory is used.
+tmp/
+temp/
+.ci-artifacts/
+ci-artifacts/
+
+# Standard run & scoring artifacts when a custom output directory is used
+.minibench-lock-*
+*.checkpoint.jsonl
 predictions.jsonl
 results.json
 summary.txt
@@ -30,22 +63,66 @@ item_scores.jsonl
 scores.json
 task_scores.csv
 data/*/sample_*.jsonl
-.env
-.DS_Store
-.env.*
-!.env.example
-.coverage
-htmlcov/
-coverage.xml
-.ci-artifacts/
-ci-artifacts/
-.ipynb_checkpoints/
+
 *.log
 *.tmp
-tmp/
-temp/
-.idea/
-Thumbs.db
+*.bak
+*.swp
+*.swo
+*~
+
+# =============================================================================
+# External engines, raw dataset dumps & local binaries
+# =============================================================================
 pikafish
 pikafish.exe
+Pikafish-*
 *.nnue
+*.exe
+*.dll
+*.so
+*.dylib
+*.parquet
+*.db
+*.sqlite
+*.sqlite3
+
+# =============================================================================
+# Python environments, build artifacts, caches & coverage
+# =============================================================================
+.venv/
+.venv-*/
+venv/
+env/
+ENV/
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.eggs/
+dist/
+build/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.tox/
+.nox/
+.coverage
+.coverage.*
+htmlcov/
+coverage.xml
+.ipynb_checkpoints/
+
+# =============================================================================
+# IDE & OS metadata
+# =============================================================================
+.vscode/
+.idea/
+*.iml
+.DS_Store
+._*
+Thumbs.db
+ehthumbs.db
+Desktop.ini
+desktop.ini
+*:Zone.Identifier

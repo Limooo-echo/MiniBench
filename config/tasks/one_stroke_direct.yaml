@@ -1,0 +1,16 @@
+# [D] One-Stroke Direct Reasoning (100 graphs: 70 solvable + 30 unsolvable, baseline prompt).
+default_agent: direct
+default_provider: deepseek
+
+token_defaults:
+  provider_max_tokens: 1024
+
+task:
+  family: one_stroke
+  path: data/one_stroke/direct.jsonl
+  limit: null
+  task_ids: []
+
+evaluation:
+  prompt_variant: baseline
+  show_progress: true

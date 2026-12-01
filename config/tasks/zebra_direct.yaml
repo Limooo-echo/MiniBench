@@ -1,0 +1,16 @@
+# [D] Zebra Direct Reasoning (100 puzzles, 34 easy / 33 medium / 33 hard).
+default_agent: cot
+default_provider: deepseek
+
+token_defaults:
+  provider_max_tokens: 4096
+  max_reasoning_tokens: 4096
+
+task:
+  family: zebra
+  path: data/zebra/eval.jsonl
+  limit: null
+  task_ids: []
+
+evaluation:
+  show_progress: true

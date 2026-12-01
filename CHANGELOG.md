@@ -1,5 +1,31 @@
 # Changelog
 
+## Unreleased — open-source unification & declarative architecture
+
+- Introduced the declarative `BenchmarkTask` base class (`core/task.py`),
+  capability flags (`direct`, `rules`, `history`, `multimodal`, `resumable`,
+  `frozen_selection`, `external_engine`), and `@register_task` plugin registry
+  under `src/minibench/tasks/`. Eliminated task-name branching from the runner,
+  config validator, and CLI.
+- Consolidated four per-family checkpointing implementations into a single
+  crash-safe `CheckpointRun` engine in `core/checkpoint.py` writing uniform
+  `manifest.json`, `resolved_config.yaml`, `run_state.json`, `predictions.jsonl`,
+  `results.json`, and `summary.txt` artifacts across all task families.
+- Added pre-flight capability guards blocking text-only providers (e.g. DeepSeek)
+  from vision-requiring runs before any paid API call is issued.
+- Reorganized `config/` into orthogonal composable layers (`defaults.yaml`,
+  `providers/`, `agents/`, `tasks/` [14 canonical tracks], `scoring/`) and removed
+  legacy ad-hoc configs under `config/experiments/`.
+- Unified the CLI into `minibench {list, run, run-suite, run-config, score-suite, tools}`
+  and removed legacy fragmented `evaluate-*` / `run-task` commands.
+- Streamlined `scripts/` to exactly two shell launchers (`scripts/run_all.sh`
+  and `scripts/run_tasks.sh`), moved offline dataset builders and release
+  validators to `tools/data/`, and removed one-off server/WSL scripts and
+  unused `datasets/zebra/qwen_client.py`.
+- Rewrote `README.md` in academic paper style for open-source release while
+  keeping all core benchmark datasets, task prompts, and v2.1.0 four-dimensional
+  scoring mechanics completely unchanged.
+
 ## Unreleased — project organization
 
 - Unified shared Agent prompts on V2 and removed V1 execution templates and

@@ -1,0 +1,10 @@
+# Least-to-Most: structured decomposition -> sequential subproblem solving -> finalizer.
+agent:
+  name: least-to-most
+  prompt_version: v2
+  trace: summary
+  max_subproblems: 4
+  reasoning_temperature: 0.0
+  final_temperature: 0.0
+  max_reasoning_tokens: 1024
+  max_format_repairs: 1

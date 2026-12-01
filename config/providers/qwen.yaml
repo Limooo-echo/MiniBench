@@ -1,0 +1,17 @@
+# Alibaba Cloud Model Studio (DashScope) OpenAI-compatible API (text + vision).
+# Set DASHSCOPE_API_KEY in your environment before running.
+# For Singapore / US regions, use name: qwen-intl or name: qwen-us.
+provider:
+  name: qwen
+  model: qwen3.8-max
+  api_key_env: DASHSCOPE_API_KEY
+  supports_vision: true
+  temperature: 0.0
+  max_tokens: 1024
+  timeout: 180
+  json_mode: true
+  max_retries: 3
+  retry_initial_backoff_seconds: 1.0
+  retry_max_backoff_seconds: 30.0
+  extra_body:
+    enable_thinking: false

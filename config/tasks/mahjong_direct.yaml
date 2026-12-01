@@ -1,0 +1,16 @@
+# [D] Riichi Mahjong Static Direct Reasoning (600 text tile-shape tasks across 6 groups).
+default_agent: cot
+default_provider: deepseek
+
+token_defaults:
+  provider_max_tokens: 1024
+  max_reasoning_tokens: 1024
+
+task:
+  family: mahjong
+  path: data/mahjong/tasks.jsonl
+  limit: null
+  task_ids: []
+
+evaluation:
+  show_progress: true

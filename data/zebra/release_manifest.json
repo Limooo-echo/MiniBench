@@ -6,7 +6,7 @@
     "medium": 33,
     "hard": 33
   },
-  "source_path": "D:\\AAALimoWork\\CS\\Seminar\\Dataset\\ZebraLogic\\grid_mode\\test-00000-of-00001.parquet",
+  "source_path": "ZebraLogic/grid_mode/test-00000-of-00001.parquet",
   "source_sha256": "545cd5cce9c54575c7f74769b8f1250b8bb94f5745519c83b99b8db01f95924d",
   "validator_sha256": "60c5fc520d332507bcc926f9e086d4d07a10c7b59dabcae0d4397d3fd759ab15",
   "records": {

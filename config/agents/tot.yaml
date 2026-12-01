@@ -1,0 +1,13 @@
+# Tree of Thoughts: task-agnostic beam/BFS search with per-layer value evaluation.
+agent:
+  name: tot
+  prompt_version: v2
+  trace: summary
+  max_depth: 3
+  branching_factor: 3
+  beam_width: 2
+  max_search_nodes: 16
+  reasoning_temperature: 0.7
+  final_temperature: 0.0
+  max_reasoning_tokens: 1024
+  max_format_repairs: 1

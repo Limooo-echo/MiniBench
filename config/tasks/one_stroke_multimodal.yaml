@@ -1,0 +1,17 @@
+# [V] One-Stroke Multimodal Visual Reasoning (100 paired graph images; requires vision provider).
+default_agent: direct
+default_provider: qwen
+
+token_defaults:
+  provider_max_tokens: 1024
+
+task:
+  family: one_stroke
+  path: data/one_stroke/multimodal.jsonl
+  limit: null
+  task_ids: []
+
+evaluation:
+  input_modes:
+    - image
+  show_progress: true

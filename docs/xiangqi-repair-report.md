@@ -69,10 +69,10 @@ H2 旧题中 200 条双深度证书有效。其中 14 条因参考距离变化�
 export PYTHONPATH=src
 export PIKAFISH_PATH="$PWD/tmp/resources/pikafish/Pikafish-Windows-x86-64-universal.exe"
 .venv-wsl/bin/python -m unittest discover -s tests
-.venv-wsl/bin/python scripts/validate_xiangqi_data.py --workers 6 --output data/xiangqi/independent_validation.json
-.venv-wsl/bin/python scripts/audit_xiangqi_release.py --technical --output data/xiangqi/release_audit.json
-.venv-wsl/bin/python scripts/run_xiangqi_smoke.py --prepare-only --pikafish-path "$PIKAFISH_PATH"
-.venv-wsl/bin/python scripts/accept_xiangqi_protocol.py --output-dir output/acceptance/my-new-check --pikafish-path "$PIKAFISH_PATH"
+.venv-wsl/bin/python tools/data/validate_xiangqi_data.py --workers 6 --output data/xiangqi/independent_validation.json
+.venv-wsl/bin/python tools/data/audit_xiangqi_release.py --technical --output data/xiangqi/release_audit.json
+.venv-wsl/bin/python -m minibench.cli run --task xiangqi_direct --smoke --dry-run
+.venv-wsl/bin/python tools/data/accept_xiangqi_protocol.py --output-dir output/acceptance/my-new-check --pikafish-path "$PIKAFISH_PATH"
 ```
 
 每次验收用新的输出目录。新环境可安装 `pip install -e '.[xiangqi-generation]'`。完整的数据重建命令、固定 CCPD 修订、效用函数与引擎指纹见 [数据卡](xiangqi-data-card.md) 和 [provenance.json](../data/xiangqi/provenance.json)。运行真实模型前需要配置自己的 provider 凭据；本次未发起该步骤。

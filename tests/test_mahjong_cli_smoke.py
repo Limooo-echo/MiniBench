@@ -71,17 +71,19 @@ def wildcard_rule_task():
 
 
 class MahjongCliOfflineSmokeTests(unittest.TestCase):
-    def test_readme_static_command_runs_offline(self):
+    def test_unified_static_command_runs_offline(self):
         with tempfile.TemporaryDirectory() as tmpdir, patch(
             "minibench.datasets.mahjong.dataset.load_mahjong_tasks",
             return_value=[static_wait_task()],
         ), patch(
-            "minibench.commands.mahjong._make_cli_agent",
+            "minibench.experiments.runner.make_agent_from_config",
             return_value=OfflineMahjongAgent(),
         ):
             args = build_parser().parse_args(
                 [
-                    "evaluate-mahjong",
+                    "run",
+                    "--task",
+                    "mahjong_direct",
                     "--output-dir",
                     tmpdir,
                     "--run-name",
@@ -90,23 +92,25 @@ class MahjongCliOfflineSmokeTests(unittest.TestCase):
             )
             self.assertEqual(args.func(args), 0)
 
-    def test_readme_rule_and_history_commands_run_offline(self):
+    def test_unified_rule_and_history_commands_run_offline(self):
         for observation_mode in ("full-hand", "history-only"):
             with tempfile.TemporaryDirectory() as tmpdir, patch(
                 "minibench.datasets.mahjong_rule_variants.dataset."
                 "load_mahjong_rule_variant_tasks",
                 return_value=[wildcard_rule_task()],
             ), patch(
-                "minibench.commands.mahjong._make_cli_agent",
+                "minibench.experiments.runner.make_agent_from_config",
                 return_value=OfflineMahjongAgent(),
             ):
                 args = build_parser().parse_args(
                     [
-                        "evaluate-mahjong-rules",
-                        "--rule-channel",
-                        "red_dragon_wildcard",
-                        "--observation-mode",
-                        observation_mode,
+                        "run",
+                        "--task",
+                        "mahjong_rules",
+                        "--eval",
+                        "rule_channels=red_dragon_wildcard",
+                        "--eval",
+                        f"observation_mode={observation_mode}",
                         "--output-dir",
                         tmpdir,
                         "--run-name",
@@ -115,7 +119,7 @@ class MahjongCliOfflineSmokeTests(unittest.TestCase):
                 )
                 self.assertEqual(args.func(args), 0)
 
-    def test_readme_visual_command_runs_image_only_offline(self):
+    def test_unified_visual_command_runs_image_only_offline(self):
         with tempfile.TemporaryDirectory() as tmpdir:
             image_path = Path(tmpdir) / "visual.png"
             image_path.write_bytes(b"offline-smoke")
@@ -137,14 +141,16 @@ class MahjongCliOfflineSmokeTests(unittest.TestCase):
                 "minibench.datasets.mahjong.dataset.load_mahjong_tasks",
                 return_value=[visual_task],
             ), patch(
-                "minibench.commands.mahjong._make_cli_agent",
+                "minibench.experiments.runner.make_agent_from_config",
                 return_value=OfflineMahjongAgent(),
             ):
                 args = build_parser().parse_args(
                     [
-                        "evaluate-mahjong",
-                        "--input-mode",
-                        "image",
+                        "run",
+                        "--task",
+                        "mahjong_multimodal",
+                        "--provider",
+                        "qwen",
                         "--output-dir",
                         tmpdir,
                         "--run-name",

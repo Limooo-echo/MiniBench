@@ -127,7 +127,7 @@ def visible_wait_task():
 
 class MahjongTests(unittest.TestCase):
     def test_cli_accepts_cot_agent_for_static_mahjong(self):
-        args = build_parser().parse_args(["evaluate-mahjong", "--agent", "cot"])
+        args = build_parser().parse_args(["run", "--task", "mahjong_direct", "--agent", "cot"])
 
         self.assertEqual(args.agent, "cot")
 
@@ -379,15 +379,19 @@ class MahjongTests(unittest.TestCase):
         )
 
     def test_static_generator_cli_defaults_to_ninety_tasks(self):
-        args = build_parser().parse_args(["generate-mahjong-static"])
+        args = build_parser().parse_args(["tools", "generate-mahjong-static"])
 
         self.assertEqual(args.count, 90)
 
     def test_cli_marks_static_checkpoint_interrupted(self):
+        from dataclasses import replace
+
         with tempfile.TemporaryDirectory() as tmpdir:
             args = build_parser().parse_args(
                 [
-                    "evaluate-mahjong",
+                    "run",
+                    "--task",
+                    "mahjong_direct",
                     "--output-dir",
                     tmpdir,
                     "--run-name",
@@ -396,9 +400,12 @@ class MahjongTests(unittest.TestCase):
             )
             with patch(
                 "minibench.datasets.mahjong.dataset.load_mahjong_tasks",
-                return_value=[wait_task(), wait_task()],
+                return_value=[
+                    replace(wait_task(), id="mj-timeout-1"),
+                    replace(wait_task(), id="mj-timeout-2"),
+                ],
             ), patch(
-                "minibench.commands.mahjong._make_cli_agent",
+                "minibench.experiments.runner.make_agent_from_config",
                 return_value=TimeoutOnSecondMahjongCallAgent(),
             ):
                 with self.assertRaisesRegex(SystemExit, "partial results saved"):

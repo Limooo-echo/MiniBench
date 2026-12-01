@@ -1,0 +1,15 @@
+# Template for any OpenAI-compatible /chat/completions endpoint (vLLM, OpenAI, OpenRouter, etc.).
+# Override --model, --base-url, and --api-key-env on the CLI or edit a local copy.
+provider:
+  name: generic
+  model: gpt-4o-mini
+  base_url: https://api.openai.com/v1
+  api_key_env: OPENAI_API_KEY
+  supports_vision: true
+  temperature: 0.0
+  max_tokens: 1024
+  timeout: 120
+  json_mode: true
+  max_retries: 3
+  retry_initial_backoff_seconds: 1.0
+  retry_max_backoff_seconds: 30.0

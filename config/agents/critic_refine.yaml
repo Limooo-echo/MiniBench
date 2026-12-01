@@ -1,0 +1,9 @@
+# Critic-Refine: draft -> self-critique -> refined JSON answer (3 calls).
+agent:
+  name: critic-refine
+  prompt_version: v2
+  trace: summary
+  reasoning_temperature: 0.0
+  final_temperature: 0.0
+  max_reasoning_tokens: 1024
+  max_format_repairs: 1

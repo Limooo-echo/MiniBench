@@ -8,7 +8,7 @@ import sys
 import unittest
 
 ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT / "scripts"))
+sys.path.insert(0, str(ROOT / "tools" / "data"))
 from build_zebra_paired import check_pairing, paired_records, verify_groups
 
 HAS_Z3 = importlib.util.find_spec("z3") is not None
